@@ -2,30 +2,30 @@ FOOD MASTER ERP - لقطات الشاشة
 المقاس: 1280x800
 قاعدة البيانات: نسخة مؤقتة فارغة، بدون أي بيانات وهمية.
 الرسم: جذر ثابت المقاس بدون نافذة (بدون window chrome).
-تم إنشاء 3 صورة، فشل 22.
+تم إنشاء 25 صورة، فشل 0.
 
 OK   01_dashboard.png   لوحة التحكم
+OK   02_sales-new.png   فاتورة بيع جديدة
+OK   03_sales-list.png   فواتير البيع
+OK   04_quotes.png   عروض الأسعار
+OK   05_sales-returns.png   مرتجع بيع
+OK   06_purchase-new.png   فاتورة شراء جديدة
+OK   07_purchase-list.png   فواتير الشراء
+OK   08_purchase-orders.png   أوامر الشراء
+OK   09_purchase-returns.png   مرتجع شراء
+OK   10_transfer.png   تحويل بين المخازن
+OK   11_adjust.png   تسوية مخزون
+OK   12_stock.png   المخزون والأرصدة
+OK   13_itemcard.png   كارت صنف
+OK   14_products.png   الأصناف
+OK   15_lookups.png   البيانات الأساسية
+OK   16_customers.png   العملاء
+OK   17_suppliers.png   الموردون
+OK   18_treasury.png   الخزينة والبنوك
+OK   19_cash.png   المقبوضات والمدفوعات
+OK   20_statements.png   كشوف الحسابات
+OK   21_reports.png   التقارير
+OK   22_settings.png   الإعدادات والنسخ الاحتياطي
+OK   23_audit.png   سجل التدقيق
 OK   24_first-run.png   
 OK   25_report-preview.png   
-FAIL sales-new: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL sales-list: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL quotes: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL sales-returns: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL purchase-new: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL purchase-list: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL purchase-orders: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL purchase-returns: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL transfer: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL adjust: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL stock: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL itemcard: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL products: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL lookups: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL customers: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL suppliers: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL treasury: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL cash: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL statements: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL reports: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL settings: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
-FAIL audit: InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.
