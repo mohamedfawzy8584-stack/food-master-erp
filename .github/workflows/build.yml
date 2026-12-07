@@ -1,0 +1,57 @@
+name: build-windows
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Fetch Arabic PDF fonts
+        run: |
+          New-Item -ItemType Directory -Force -Path src\FoodMasterERP.App\fonts | Out-Null
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf" -OutFile "src\FoodMasterERP.App\fonts\Amiri-Regular.ttf"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Bold.ttf" -OutFile "src\FoodMasterERP.App\fonts\Amiri-Bold.ttf"
+
+      - name: Restore
+        run: dotnet restore FoodMasterERP.sln
+
+      - name: Build
+        run: dotnet build FoodMasterERP.sln -c Release --no-restore
+
+      - name: Logic tests (SQLite, no UI)
+        run: dotnet run --project tests/FoodMasterERP.Tests/FoodMasterERP.Tests.csproj -c Release --no-build
+
+      - name: Publish self-contained win-x64
+        run: dotnet publish src/FoodMasterERP.App/FoodMasterERP.App.csproj -c Release -r win-x64 --self-contained true -o publish
+
+      - name: Screenshots 1280x800 (real XAML render)
+        run: .\publish\FoodMasterERP.exe --screenshots screenshots\1280x800 1280x800
+
+      - name: Screenshots 1366x768 (real XAML render)
+        run: .\publish\FoodMasterERP.exe --screenshots screenshots\1366x768 1366x768
+
+      - name: Zip distribution
+        run: Compress-Archive -Path publish\* -DestinationPath FOOD_MASTER_ERP_windows_x64.zip -Force
+
+      - name: Upload windows app
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FOOD_MASTER_ERP_windows_x64
+          path: FOOD_MASTER_ERP_windows_x64.zip
+          if-no-files-found: warn
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/**
+          if-no-files-found: warn
