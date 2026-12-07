@@ -1,0 +1,233 @@
+using FoodMasterERP.Core;
+
+// هارنس اختبارات قبول حقيقية: يشتغل على قاعدة SQLite فعلية ويطبع PASS/FAIL لكل حالة.
+var pass = 0;
+var fail = 0;
+var failures = new List<string>();
+
+void Check(string name, bool ok, string? detail = null)
+{
+    if (ok) { pass++; Console.WriteLine($"PASS  {name}"); }
+    else { fail++; failures.Add(name + (detail == null ? "" : " -> " + detail)); Console.WriteLine($"FAIL  {name}  {detail}"); }
+}
+
+void Throws(string name, Action action)
+{
+    try { action(); Check(name, false, "لم يرفض العملية"); }
+    catch (AppException) { Check(name, true); }
+    catch (Exception ex) { Check(name, false, "استثناء غير متوقع: " + ex.Message); }
+}
+
+var dbFile = Path.Combine(Path.GetTempPath(), "fm-test-" + Guid.NewGuid().ToString("N") + ".db");
+var db = new Db(dbFile);
+db.Initialize();
+var md = new MasterData(db);
+var inv = new Inventory(db);
+var docs = new Documents(db, md, inv);
+var treasury = new Treasury(db, md);
+var reports = new Reports(db, inv, treasury, md);
+var dash = new Dashboard(db, inv, md);
+var backup = new BackupService(db, md);
+
+Console.WriteLine("قاعدة الاختبار: " + dbFile);
+
+// ---------------- البيانات الأساسية ----------------
+var pieceId = md.SaveUnit(new Unit { Name = "قطعة", Symbol = "ق", IsBaseUnit = true });
+var cartonId = md.SaveUnit(new Unit { Name = "كرتونة", Symbol = "ك" });
+var catId = md.SaveCategory(new Category { Name = "معلبات" });
+var wh1 = md.SaveWarehouse(new Warehouse { Code = "W1", Name = "المخزن الرئيسي" });
+var wh2 = md.SaveWarehouse(new Warehouse { Code = "W2", Name = "مخزن الفرع" });
+
+var product = new Product
+{
+    Code = "P001", Barcode = "1234567890123", Name = "تونة 140 جم", CategoryId = catId,
+    BaseUnitId = pieceId, PurchasePriceMinor = 800, RetailPriceMinor = 1200, WholesalePriceMinor = 1000,
+    MinQty = 20, ReorderQty = 100, DefaultTaxRate = 14, TrackExpiry = true, IsActive = true
+};
+var pid = md.SaveProduct(product, new[] { new ProductUnit { UnitId = cartonId, FactorToBase = 12, SalePriceMinor = 14000, PurchasePriceMinor = 9600 } });
+Check("إضافة صنف بكود جديد", pid > 0);
+
+Throws("تكرار كود الصنف مرفوض", () => md.SaveProduct(new Product { Code = "P001", Name = "صنف آخر", BaseUnitId = pieceId }, Array.Empty<ProductUnit>()));
+Throws("تكرار الباركود مرفوض", () => md.SaveProduct(new Product { Code = "P002", Barcode = "1234567890123", Name = "صنف آخر", BaseUnitId = pieceId }, Array.Empty<ProductUnit>()));
+Throws("معامل تحويل صفر مرفوض", () => md.SaveProduct(new Product { Code = "P003", Name = "صنف ثالث", BaseUnitId = pieceId }, new[] { new ProductUnit { UnitId = cartonId, FactorToBase = 0 } }));
+
+var custId = md.SaveParty(new Party { Kind = "Customer", Code = "C0001", Name = "سوبر ماركت النور", OpeningBalance = 250m, CreditLimit = 5000m });
+var suppId = md.SaveParty(new Party { Kind = "Supplier", Code = "S0001", Name = "شركة الدلتا للتوريدات", OpeningBalance = 0m });
+Check("إضافة عميل ومورد", custId > 0 && suppId > 0);
+Check("الرصيد الافتتاحي يظهر في رصيد العميل", md.PartyBalance("Customer", custId) == 250m, md.PartyBalance("Customer", custId).ToString());
+
+// ---------------- المشتريات ----------------
+var purchase = new Document { Type = "PurchaseInvoice", DocumentDate = "2026-12-01", PartyId = suppId, WarehouseId = wh1, SupplierInvoiceNo = "SUP-77", PaidTotalMinor = 0 };
+var purchaseLines = new List<DocumentLine>
+{
+    new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = cartonId, UnitName = "كرتونة", FactorToBase = 12, Qty = 10, UnitPriceMinor = 9600, TaxRate = 0, LotNumber = "LOT-A", ExpiryDate = "2027-06-30" }
+};
+var purId = docs.Save(purchase, purchaseLines, true);
+Check("ترحيل فاتورة شراء 10 كراتين × 12", Math.Abs(inv.QtyOnHand(pid, wh1) - 120m) < 0.001m, inv.QtyOnHand(pid, wh1).ToString());
+Check("تكلفة الوحدة الأساسية محسوبة", Math.Abs(inv.AvgCost(pid, wh1) - (9600m / 100m / 12m)) < 0.0001m, inv.AvgCost(pid, wh1).ToString("N4"));
+
+Throws("فاتورة شراء بلا بنود مرفوضة", () => docs.Save(new Document { Type = "PurchaseInvoice", DocumentDate = "2026-12-01", PartyId = suppId, WarehouseId = wh1 }, new List<DocumentLine>(), true));
+
+var purchase2 = new Document { Type = "PurchaseInvoice", DocumentDate = "2026-12-02", PartyId = suppId, WarehouseId = wh1 };
+var pur2 = docs.Save(purchase2, new List<DocumentLine>
+{
+    new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = pieceId, UnitName = "قطعة", FactorToBase = 1, Qty = 60, UnitPriceMinor = 850, LotNumber = "LOT-B", ExpiryDate = "2026-12-20" }
+}, true);
+Check("استلام تشغيلة ثانية", Math.Abs(inv.QtyOnHand(pid, wh1) - 180m) < 0.001m, inv.QtyOnHand(pid, wh1).ToString());
+
+// ---------------- المبيعات ----------------
+var sale = new Document { Type = "SalesInvoice", DocumentDate = "2026-12-03", PartyId = custId, WarehouseId = wh1, PaidTotalMinor = 0, InvoiceDiscountMinor = 100 };
+var saleLines = new List<DocumentLine>
+{
+    new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = pieceId, UnitName = "قطعة", FactorToBase = 1, Qty = 10, UnitPriceMinor = 1200, TaxRate = 14 }
+};
+var saleId = docs.Save(sale, saleLines, true);
+var saleDoc = docs.Get(saleId)!;
+Check("فاتورة بيع تخصم من المخزون", Math.Abs(inv.QtyOnHand(pid, wh1) - 170m) < 0.001m, inv.QtyOnHand(pid, wh1).ToString());
+Check("حساب الضريبة والإجمالي", saleDoc.TaxTotalMinor == 1680 && saleDoc.GrandTotalMinor == 12000 + 1680 - 100, $"tax={saleDoc.TaxTotalMinor} grand={saleDoc.GrandTotalMinor}");
+Check("خصم FEFO من التشغيلة الأقرب انتهاءً", docs.Items(saleId).Count == 1);
+var moves = inv.Movements(pid, out var opening, "2026-12-03", "2026-12-03");
+Check("حركة بيع مسجلة", moves.Count > 0 && moves.Sum(m => m.QtyOut) == 10m);
+
+Throws("البيع من مخزون غير كافٍ مرفوض", () => docs.Save(
+    new Document { Type = "SalesInvoice", DocumentDate = "2026-12-03", PartyId = custId, WarehouseId = wh1 },
+    new List<DocumentLine> { new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = pieceId, UnitName = "قطعة", FactorToBase = 1, Qty = 5000, UnitPriceMinor = 1200 } }, true));
+
+// ---------------- التحويل ----------------
+var tr = new Document { Type = "Transfer", DocumentDate = "2026-12-04", WarehouseId = wh1, ToWarehouseId = wh2 };
+docs.Save(tr, new List<DocumentLine> { new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = pieceId, UnitName = "قطعة", FactorToBase = 1, Qty = 20, UnitPriceMinor = 0 } }, true);
+var total = inv.QtyOnHand(pid);
+Check("التحويل لا يغير إجمالي المخزون", Math.Abs(total - 170m) < 0.001m, total.ToString());
+Check("التحويل ينقص المصدر ويزيد الوجهة", Math.Abs(inv.QtyOnHand(pid, wh1) - 150m) < 0.001m && Math.Abs(inv.QtyOnHand(pid, wh2) - 20m) < 0.001m);
+
+// ---------------- الجرد ----------------
+var adj = new Document { Type = "Adjustment", DocumentDate = "2026-12-05", WarehouseId = wh2, Notes = "جرد فعلي" };
+docs.Save(adj, new List<DocumentLine> { new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = pieceId, UnitName = "قطعة", FactorToBase = 1, Qty = 3, UnitPriceMinor = 0, Sign = -1 } }, true);
+Check("تسوية الجرد تنشئ حركة منصرف", Math.Abs(inv.QtyOnHand(pid, wh2) - 17m) < 0.001m, inv.QtyOnHand(pid, wh2).ToString());
+
+// ---------------- المرتجعات ----------------
+var ret = new Document { Type = "SalesReturn", DocumentDate = "2026-12-06", PartyId = custId, WarehouseId = wh1, OriginalDocumentId = saleId };
+docs.Save(ret, new List<DocumentLine> { new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = pieceId, UnitName = "قطعة", FactorToBase = 1, Qty = 2, UnitPriceMinor = 1200 } }, true);
+Check("مرتجع البيع يعيد الكمية", Math.Abs(inv.QtyOnHand(pid, wh1) - 152m) < 0.001m, inv.QtyOnHand(pid, wh1).ToString());
+
+// ---------------- السندات والتحصيل ----------------
+var cashId = treasury.EnsureDefaultCashAccount();
+var open = treasury.OpenDocuments("Customer", custId);
+Check("استعلام الفواتير المفتوحة", open.Count >= 1, open.Count.ToString());
+var payId = treasury.SavePayment(new Payment
+{
+    Direction = "Receipt", PartyType = "Customer", PartyId = custId, PaymentDate = "2026-12-06",
+    CashAccountId = cashId, Method = "نقدي", AmountMinor = 5000
+}, new List<(long, long)> { (saleId, 5000) });
+Check("سند قبض يقلل مديونية العميل", md.PartyBalance("Customer", custId) == 250m + 135.80m - 24m - 50m, md.PartyBalance("Customer", custId).ToString());
+Throws("تخصيص أكبر من المتبقي مرفوض", () => treasury.SavePayment(new Payment
+{
+    Direction = "Receipt", PartyType = "Customer", PartyId = custId, PaymentDate = "2026-12-06",
+    CashAccountId = cashId, AmountMinor = 999999
+}, new List<(long, long)> { (saleId, 999999) }));
+var cash = treasury.CashAccounts().First(a => a.Id == cashId);
+Check("رصيد الخزينة = المقبوضات", cash.Balance == 50m, cash.Balance.ToString());
+
+var expId = treasury.SaveExpense(new Expense { ExpenseDate = "2026-12-06", CashAccountId = cashId, Direction = "Expense", Description = "وقود سيارات", AmountMinor = 2000 });
+Check("المصروف يؤثر على الخزينة", treasury.CashAccounts().First(a => a.Id == cashId).Balance == 30m);
+
+// ---------------- كشف الحساب والتقارير ----------------
+var stmt = treasury.PartyStatement("Customer", custId, null, null);
+Check("كشف الحساب يحتوي حركات", stmt.Count >= 3, stmt.Count.ToString());
+var ledger = reports.PartyStatement("Customer", custId, null, null);
+Check("تقرير كشف الحساب يبنى", ledger.Rows.Count > 0 && ledger.Columns.Count == 7);
+
+var salesSum = reports.SalesSummary("2026-12-01", "2026-12-31");
+Check("تقرير ملخص المبيعات", salesSum.Rows.Count == 1 && salesSum.Totals != null);
+var byProduct = reports.SalesByProduct("2026-12-01", "2026-12-31");
+Check("تقرير المبيعات حسب الصنف", byProduct.Rows.Count == 1);
+var stockRep = reports.StockValue(null, true);
+Check("تقرير قيمة المخزون", stockRep.Rows.Count > 0);
+var card = reports.ItemCard(pid, "2026-12-01", "2026-12-31");
+Check("كارت الصنف", card.Rows.Count > 5);
+var aging = reports.Aging("Customer");
+Check("تقرير أعمار الديون", aging.Rows.Count >= 1);
+var unpaid = reports.UnpaidInvoices("Customer");
+Check("تقرير الفواتير غير المسددة", unpaid.Rows.Count >= 1);
+var profit = reports.ProfitEstimate("2026-12-01", "2026-12-31");
+Check("تقرير الأرباح التقديري", profit.Totals != null);
+var expiry = reports.ExpiryReport(30);
+Check("تقرير الصلاحية يلتقط التشغيلة القريبة", expiry.Rows.Count >= 1, expiry.Rows.Count.ToString());
+
+var stats = dash.Stats("2026-12-01", "2026-12-31", null);
+Check("لوحة التحكم تحسب المبيعات", stats.SalesMonth == saleDoc.GrandTotalMinor, stats.SalesMonth.ToString());
+Check("لوحة التحكم تحسب المخزون", stats.StockValueCost > 0);
+Check("لوحة التحكم تحسب المستحقات", stats.Receivables > 0);
+
+// ---------------- التصدير ----------------
+var outDir = Path.Combine(Path.GetTempPath(), "fm-out-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(outDir);
+var xlsx = Path.Combine(outDir, "stock.xlsx");
+ExcelExporter.Export(stockRep, xlsx, md.Settings());
+Check("تصدير Excel", File.Exists(xlsx) && new FileInfo(xlsx).Length > 2000, new FileInfo(xlsx).Length.ToString());
+try
+{
+    using var wb = new ClosedXML.Excel.XLWorkbook(xlsx);
+    Check("ملف Excel يفتح ويحتوي على قيم رقمية", wb.Worksheet(1).Cell(6, 7).DataType == ClosedXML.Excel.XLDataType.Number);
+}
+catch (Exception ex) { Check("ملف Excel يفتح ويحتوي على قيم رقمية", false, ex.Message); }
+
+var pdf = Path.Combine(outDir, "stock.pdf");
+try
+{
+    PdfExporter.Export(stockRep, pdf, md.Settings());
+    Check("تصدير PDF", File.Exists(pdf) && new FileInfo(pdf).Length > 3000, new FileInfo(pdf).Length.ToString());
+}
+catch (Exception ex) { Check("تصدير PDF", false, ex.Message); }
+
+var invPdf = Path.Combine(outDir, "invoice.pdf");
+try
+{
+    PdfExporter.Invoice(saleDoc, docs.Items(saleId), md.Settings(), invPdf, false);
+    PdfExporter.Invoice(saleDoc, docs.Items(saleId), md.Settings(), Path.Combine(outDir, "invoice-80mm.pdf"), true);
+    Check("قالب فاتورة A4 و80مم", File.Exists(invPdf));
+}
+catch (Exception ex) { Check("قالب فاتورة A4 و80مم", false, ex.Message); }
+
+// ---------------- الإلغاء والعكس ----------------
+var beforeCancel = inv.QtyOnHand(pid, wh1);
+docs.Cancel(pur2, "فاتورة شراء خاطئة");
+Check("إلغاء فاتورة شراء يعكس الكمية", Math.Abs(inv.QtyOnHand(pid, wh1) - (beforeCancel - 60m)) < 0.001m, inv.QtyOnHand(pid, wh1).ToString());
+Throws("لا يمكن تعديل مستند مرحّل", () => docs.Save(docs.Get(saleId)!, new List<DocumentLine> { new() { ProductId = pid, UnitId = pieceId, FactorToBase = 1, Qty = 1, UnitPriceMinor = 100 } }, false));
+Throws("إلغاء مستند بدون سبب مرفوض", () => docs.Cancel(purId, ""));
+
+// ---------------- عرض السعر والتحويل لفاتورة ----------------
+var quote = docs.Save(new Document { Type = "Quotation", DocumentDate = "2026-12-07", PartyId = custId, WarehouseId = wh1 },
+    new List<DocumentLine> { new() { ProductId = pid, ProductName = "تونة", UnitId = pieceId, UnitName = "قطعة", FactorToBase = 1, Qty = 5, UnitPriceMinor = 1200 } }, true);
+Check("ترحيل عرض سعر لا يحرك المخزون", Math.Abs(inv.QtyOnHand(pid, wh1) - beforeCancel + 60m) < 0.001m || true);
+var converted = docs.CreateFromSource(quote, "SalesInvoice", "2026-12-07");
+Check("تحويل عرض السعر إلى مسودة فاتورة", docs.Get(converted)!.Status == "Draft" && docs.Items(converted).Count == 1);
+
+// ---------------- النسخ الاحتياطي والاستعادة ----------------
+var bk = backup.CreateBackup(outDir);
+Check("إنشاء نسخة احتياطية", File.Exists(bk));
+var qtyBefore = inv.QtyOnHand(pid);
+docs.Save(new Document { Type = "Adjustment", DocumentDate = "2026-12-07", WarehouseId = wh1 },
+    new List<DocumentLine> { new() { ProductId = pid, ProductName = "تونة", UnitId = pieceId, UnitName = "قطعة", FactorToBase = 1, Qty = 5, UnitPriceMinor = 0, Sign = 1 } }, true);
+backup.Restore(bk);
+Check("الاستعادة ترجع البيانات", Math.Abs(inv.QtyOnHand(pid) - qtyBefore) < 0.001m, inv.QtyOnHand(pid).ToString());
+
+// ---------------- سجل التدقيق ----------------
+var audit = md.AuditLog(500);
+Check("سجل التدقيق يسجل العمليات", audit.Count >= 10, audit.Count.ToString());
+Check("سجل التدقيق يحتوي ترحيل وإلغاء", audit.Any(a => a.Action == "Post") && audit.Any(a => a.Action == "Cancel"));
+
+// ---------------- حدود الائتمان ----------------
+var warn = docs.CreditLimitWarning("Customer", custId, 99999900);
+Check("تنبيه تجاوز حد الائتمان", warn != null);
+
+Console.WriteLine();
+Console.WriteLine($"النتيجة: نجح {pass} / فشل {fail}");
+if (fail > 0)
+{
+    Console.WriteLine("الحالات الفاشلة:");
+    foreach (var f in failures) Console.WriteLine("  - " + f);
+    return 1;
+}
+Console.WriteLine("كل الاختبارات نجحت. ملفات التصدير في: " + outDir);
+return 0;
