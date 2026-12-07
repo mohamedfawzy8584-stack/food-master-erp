@@ -132,23 +132,8 @@ public static class ScreenshotRunner
 
         var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
         rtb.Render(root);
-        BitmapSource frameSource = rtb;
-        // المحتوى RTL: WPF يرسمه معكوساً أفقياً عند الرسم خارج الشجرة المرئية، فنعيد قلبه.
-        if (content is FrameworkElement rtlContent && rtlContent.FlowDirection == FlowDirection.RightToLeft)
-        {
-            var dv = new DrawingVisual();
-            using (var dc = dv.RenderOpen())
-            {
-                dc.PushTransform(new ScaleTransform(-1, 1, w / 2.0, 0));
-                dc.DrawImage(rtb, new Rect(0, 0, w, h));
-                dc.Pop();
-            }
-            var fixedBmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
-            fixedBmp.Render(dv);
-            frameSource = fixedBmp;
-        }
         var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(frameSource));
+        encoder.Frames.Add(BitmapFrame.Create(rtb));
         using var stream = File.Create(path);
         encoder.Save(stream);
         if (new FileInfo(path).Length < 3000) throw new InvalidOperationException("الصورة فارغة");
