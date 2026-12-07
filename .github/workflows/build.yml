@@ -37,13 +37,15 @@ jobs:
 
       - name: Screenshots 1280x800 (real XAML render)
         run: |
-          .\publish\FoodMasterERP.exe --screenshots screenshots\1280x800 1280x800
-          if ($LASTEXITCODE -ne 0) { throw "فشل رسم شاشات 1280x800 - راجع manifest.txt" }
+          $p = Start-Process -FilePath ".\publish\FoodMasterERP.exe" -ArgumentList "--screenshots","screenshots\1280x800","1280x800" -Wait -PassThru
+          Get-Content "screenshots\1280x800\manifest.txt"
+          if ($p.ExitCode -ne 0) { throw "فشل رسم شاشات 1280x800 - راجع manifest.txt" }
 
       - name: Screenshots 1366x768 (real XAML render)
         run: |
-          .\publish\FoodMasterERP.exe --screenshots screenshots\1366x768 1366x768
-          if ($LASTEXITCODE -ne 0) { throw "فشل رسم شاشات 1366x768 - راجع manifest.txt" }
+          $p = Start-Process -FilePath ".\publish\FoodMasterERP.exe" -ArgumentList "--screenshots","screenshots\1366x768","1366x768" -Wait -PassThru
+          Get-Content "screenshots\1366x768\manifest.txt"
+          if ($p.ExitCode -ne 0) { throw "فشل رسم شاشات 1366x768 - راجع manifest.txt" }
 
       - name: Zip distribution
         run: Compress-Archive -Path publish\* -DestinationPath FOOD_MASTER_ERP_windows_x64.zip -Force
