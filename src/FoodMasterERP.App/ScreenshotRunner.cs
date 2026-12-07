@@ -56,7 +56,16 @@ public static class ScreenshotRunner
         var written = new List<string>();
         var index = 0;
 
+        var root = new Border
+        {
+            Width = w,
+            Height = h,
+            Background = Theme.Bg,
+            FlowDirection = FlowDirection.LeftToRight
+        };
+
         var shell = new ShellView(services);
+        root.Child = shell;
         foreach (var key in PageKeys)
         {
             index++;
@@ -64,7 +73,7 @@ public static class ScreenshotRunner
             try
             {
                 shell.Navigate(key);
-                RenderRoot(shell, Path.Combine(outDir, name), w, h);
+                RenderRoot(root, Path.Combine(outDir, name), w, h);
                 written.Add(name);
             }
             catch (Exception ex)
@@ -73,10 +82,11 @@ public static class ScreenshotRunner
             }
         }
 
+        root.Child = null;
         index++;
-        TryWindowContent(() => new FirstRunWindow(services), "first-run", Path.Combine(outDir, $"{index:00}_first-run.png"), w, h, written, failures);
+        TryWindowContent(root, () => new FirstRunWindow(services), "first-run", Path.Combine(outDir, $"{index:00}_first-run.png"), w, h, written, failures);
         index++;
-        TryWindowContent(() => new ReportWindow(services.Reports.StockValue(null, true), services.Settings),
+        TryWindowContent(root, () => new ReportWindow(services.Reports.StockValue(null, true), services.Settings),
             "report-preview", Path.Combine(outDir, $"{index:00}_report-preview.png"), w, h, written, failures);
 
         var manifest = new List<string>
@@ -95,7 +105,7 @@ public static class ScreenshotRunner
         return failures.Count == 0 ? 0 : 2;
     }
 
-    private static void TryWindowContent(Func<Window> factory, string key, string path, int w, int h, List<string> written, List<string> failures)
+    private static void TryWindowContent(Border root, Func<Window> factory, string key, string path, int w, int h, List<string> written, List<string> failures)
     {
         try
         {
@@ -103,7 +113,9 @@ public static class ScreenshotRunner
             if (win.Content is not UIElement content) throw new InvalidOperationException("النافذة بلا محتوى");
             win.Content = null;
             if (content is FrameworkElement fe) fe.FlowDirection = FlowDirection.RightToLeft;
-            RenderRoot(content, path, w, h);
+            root.Child = content;
+            RenderRoot(root, path, w, h);
+            root.Child = null;
             written.Add(Path.GetFileName(path));
         }
         catch (Exception ex)
@@ -115,16 +127,8 @@ public static class ScreenshotRunner
     /// <summary>
     /// يرسم أي عنصر داخل جذر ثابت المقاس اتجاهه LTR (والمحتوى نفسه RTL)، ثم يحفظ PNG.
     /// </summary>
-    private static void RenderRoot(UIElement content, string path, int w, int h)
+    private static void RenderRoot(Border root, string path, int w, int h)
     {
-        var root = new Border
-        {
-            Width = w,
-            Height = h,
-            Background = Theme.Bg,
-            FlowDirection = FlowDirection.LeftToRight,
-            Child = content
-        };
         root.Measure(new Size(w, h));
         root.Arrange(new Rect(0, 0, w, h));
         root.UpdateLayout();
