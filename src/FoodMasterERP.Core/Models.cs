@@ -1,0 +1,475 @@
+namespace FoodMasterERP.Core;
+
+/// <summary>المبالغ المالية تُخزَّن كأعداد صحيحة بالقروش (×100) لتجنب أخطاء الكسور العشرية.</summary>
+public static class Money
+{
+    public const decimal Factor = 100m;
+    public static long ToMinor(decimal v) => (long)decimal.Round(v * Factor, 0, MidpointRounding.AwayFromZero);
+    public static decimal FromMinor(long v) => v / Factor;
+    public static string Text(long minor) => FromMinor(minor).ToString("N2");
+    public static string Text(decimal amount) => amount.ToString("N2");
+}
+
+public class CompanySettings
+{
+    public long Id { get; set; } = 1;
+    public string CompanyName { get; set; } = "";
+    public string LogoPath { get; set; } = "";
+    public string Address { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string TaxNumber { get; set; } = "";
+    public string CurrencyCode { get; set; } = "EGP";
+    public bool TaxEnabled { get; set; }
+    public decimal DefaultTaxRate { get; set; }
+    public bool AllowNegativeStock { get; set; }
+    public int ExpiryAlertDays { get; set; } = 30;
+    public string CostingMethod { get; set; } = "WeightedAverage";
+    public string BackupPath { get; set; } = "";
+    public string DateFormat { get; set; } = "yyyy-MM-dd";
+    public string InvoiceFooterNote { get; set; } = "";
+    public string CostingMethodText => CostingMethod == "FIFO" ? "الوارد أولاً صادر أولاً" : "المتوسط المرجح";
+}
+
+public class Warehouse
+{
+    public long Id { get; set; }
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Address { get; set; } = "";
+    public string ManagerName { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+    public string StatusText => IsActive ? "نشط" : "موقوف";
+    public override string ToString() => Name;
+}
+
+public class Category
+{
+    public long Id { get; set; }
+    public string Name { get; set; } = "";
+    public long? ParentId { get; set; }
+    public override string ToString() => Name;
+}
+
+public class Unit
+{
+    public long Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Symbol { get; set; } = "";
+    public bool IsBaseUnit { get; set; }
+    public override string ToString() => Name;
+}
+
+public class Product
+{
+    public long Id { get; set; }
+    public string Code { get; set; } = "";
+    public string Barcode { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string AlternateName { get; set; } = "";
+    public long? CategoryId { get; set; }
+    public string CategoryName { get; set; } = "";
+    public string Brand { get; set; } = "";
+    public long BaseUnitId { get; set; }
+    public string BaseUnitName { get; set; } = "";
+    public decimal PurchasePrice { get; set; }
+    public decimal RetailPrice { get; set; }
+    public decimal WholesalePrice { get; set; }
+    public decimal MinQty { get; set; }
+    public decimal ReorderQty { get; set; }
+    public decimal DefaultTaxRate { get; set; }
+    public bool TrackExpiry { get; set; }
+    public bool IsActive { get; set; } = true;
+
+    // محسوبة للعرض فقط
+    public long PurchasePriceMinor { get; set; }
+    public long RetailPriceMinor { get; set; }
+    public long WholesalePriceMinor { get; set; }
+    public decimal StockQty { get; set; }
+
+    public string PurchasePriceText => Money.FromMinor(PurchasePriceMinor).ToString("N2");
+    public string RetailPriceText => Money.FromMinor(RetailPriceMinor).ToString("N2");
+    public string WholesalePriceText => Money.FromMinor(WholesalePriceMinor).ToString("N2");
+    public string StockText => StockQty.ToString("N2");
+    public string StatusText => IsActive ? "نشط" : "موقوف";
+    public override string ToString() => $"{Code} - {Name}";
+}
+
+public class ProductUnit
+{
+    public long Id { get; set; }
+    public long ProductId { get; set; }
+    public long UnitId { get; set; }
+    public string UnitName { get; set; } = "";
+    public decimal FactorToBase { get; set; } = 1;
+    public string Barcode { get; set; } = "";
+    public long SalePriceMinor { get; set; }
+    public long PurchasePriceMinor { get; set; }
+    public string FactorText => FactorToBase.ToString("0.###");
+    public string SalePriceText => Money.FromMinor(SalePriceMinor).ToString("N2");
+    public string PurchasePriceText => Money.FromMinor(PurchasePriceMinor).ToString("N2");
+}
+
+/// <summary>عميل أو مورد. Kind = "Customer" أو "Supplier".</summary>
+public class Party
+{
+    public string Kind { get; set; } = "Customer";
+    public long Id { get; set; }
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Address { get; set; } = "";
+    public string Area { get; set; } = "";
+    public string TaxNumber { get; set; } = "";
+    public decimal CreditLimit { get; set; }
+    public int PaymentTermsDays { get; set; }
+    public decimal OpeningBalance { get; set; }
+    public string Notes { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+    public decimal Balance { get; set; }
+
+    public string BalanceText => Balance.ToString("N2");
+    public string StatusText => IsActive ? "نشط" : "موقوف";
+    public string KindText => Kind == "Customer" ? "عميل" : "مورد";
+    public override string ToString() => string.IsNullOrWhiteSpace(Code) ? Name : $"{Code} - {Name}";
+}
+
+public class Lot
+{
+    public long Id { get; set; }
+    public long ProductId { get; set; }
+    public string LotNumber { get; set; } = "";
+    public string ProductionDate { get; set; } = "";
+    public string ExpiryDate { get; set; } = "";
+    public long? SupplierId { get; set; }
+}
+
+public class Document
+{
+    public long Id { get; set; }
+    public string Type { get; set; } = "SalesInvoice";
+    public string DocumentNo { get; set; } = "";
+    public string DocumentDate { get; set; } = DateTime.Today.ToString("yyyy-MM-dd");
+    public string PartyType { get; set; } = "Customer";
+    public long? PartyId { get; set; }
+    public string PartyName { get; set; } = "";
+    public long WarehouseId { get; set; }
+    public long? ToWarehouseId { get; set; }
+    public string WarehouseName { get; set; } = "";
+    public string Status { get; set; } = "Draft";
+    public long SubtotalMinor { get; set; }
+    public long DiscountTotalMinor { get; set; }
+    public long InvoiceDiscountMinor { get; set; }
+    public long TaxTotalMinor { get; set; }
+    public long AdditionalCostsMinor { get; set; }
+    public long GrandTotalMinor { get; set; }
+    public long PaidTotalMinor { get; set; }
+    public string Notes { get; set; } = "";
+    public string CreatedAt { get; set; } = "";
+    public string PostedAt { get; set; } = "";
+    public string CancelledAt { get; set; } = "";
+    public long? OriginalDocumentId { get; set; }
+    public string SupplierInvoiceNo { get; set; } = "";
+    public string DueDate { get; set; } = "";
+
+    public string TypeText => Type switch
+    {
+        "SalesInvoice" => "فاتورة بيع",
+        "PurchaseInvoice" => "فاتورة شراء",
+        "SalesReturn" => "مرتجع بيع",
+        "PurchaseReturn" => "مرتجع شراء",
+        "Transfer" => "تحويل مخزني",
+        _ => Type
+    };
+    public string StatusText => Status switch { "Posted" => "مرحّل", "Cancelled" => "ملغي", _ => "مسودة" };
+    public string SubtotalText => Money.Text(SubtotalMinor);
+    public string DiscountText => Money.Text(DiscountTotalMinor);
+    public string TaxText => Money.Text(TaxTotalMinor);
+    public string GrandTotalText => Money.Text(GrandTotalMinor);
+    public string PaidText => Money.Text(PaidTotalMinor);
+    public string RemainingText => Money.Text(GrandTotalMinor - PaidTotalMinor);
+    public decimal GrandTotal => Money.FromMinor(GrandTotalMinor);
+    public decimal PaidTotal => Money.FromMinor(PaidTotalMinor);
+}
+
+public class DocumentItem
+{
+    public long Id { get; set; }
+    public long DocumentId { get; set; }
+    public long ProductId { get; set; }
+    public string ProductCode { get; set; } = "";
+    public string ProductName { get; set; } = "";
+    public long UnitId { get; set; }
+    public string UnitName { get; set; } = "";
+    public long LotId { get; set; }
+    public string LotNumber { get; set; } = "";
+    public decimal Qty { get; set; }
+    public decimal FactorToBase { get; set; } = 1;
+    public decimal QtyBase { get; set; }
+    public long UnitPriceMinor { get; set; }
+    public long DiscountMinor { get; set; }
+    public decimal TaxRate { get; set; }
+    public long TaxAmountMinor { get; set; }
+    public long LineTotalMinor { get; set; }
+    public decimal UnitCostAtPosting { get; set; }
+
+    public string QtyText => Qty.ToString("N3");
+    public string QtyBaseText => QtyBase.ToString("N3");
+    public string UnitPriceText => Money.Text(UnitPriceMinor);
+    public string DiscountText => Money.Text(DiscountMinor);
+    public string TaxText => Money.Text(TaxAmountMinor);
+    public string LineTotalText => Money.Text(LineTotalMinor);
+}
+
+public class StockRow
+{
+    public long WarehouseId { get; set; }
+    public string WarehouseName { get; set; } = "";
+    public long ProductId { get; set; }
+    public string Code { get; set; } = "";
+    public string ProductName { get; set; } = "";
+    public string BaseUnitName { get; set; } = "";
+    public long LotId { get; set; }
+    public string LotNumber { get; set; } = "";
+    public string ExpiryDate { get; set; } = "";
+    public decimal QtyBase { get; set; }
+    public decimal AvgCost { get; set; }
+    public long RetailPriceMinor { get; set; }
+
+    public string QtyText => QtyBase.ToString("N3");
+    public string AvgCostText => AvgCost.ToString("N4");
+    public string ValueCostText => Money.Text(Money.ToMinor(QtyBase * AvgCost));
+    public string ValueRetailText => Money.Text(Money.ToMinor(QtyBase * Money.FromMinor(RetailPriceMinor)));
+}
+
+public class StockMovement
+{
+    public long Id { get; set; }
+    public string MovementDate { get; set; } = "";
+    public string MovementType { get; set; } = "";
+    public long? DocumentId { get; set; }
+    public string DocumentNo { get; set; } = "";
+    public long ProductId { get; set; }
+    public string ProductName { get; set; } = "";
+    public long WarehouseId { get; set; }
+    public string WarehouseName { get; set; } = "";
+    public long LotId { get; set; }
+    public string LotNumber { get; set; } = "";
+    public decimal QtyIn { get; set; }
+    public decimal QtyOut { get; set; }
+    public decimal BalanceAfter { get; set; }
+    public decimal UnitCost { get; set; }
+    public string Notes { get; set; } = "";
+
+    public string QtyInText => QtyIn == 0 ? "" : QtyIn.ToString("N3");
+    public string QtyOutText => QtyOut == 0 ? "" : QtyOut.ToString("N3");
+    public string BalanceText => BalanceAfter.ToString("N3");
+    public string UnitCostText => UnitCost.ToString("N4");
+    public string TypeText => MovementType switch
+    {
+        "PurchaseIn" => "وارد شراء",
+        "SalesOut" => "منصرف بيع",
+        "PurchaseReturn" => "مرتجع شراء",
+        "SalesReturn" => "مرتجع بيع",
+        "AdjustmentIn" => "تسوية زيادة",
+        "AdjustmentOut" => "تسوية نقص",
+        "TransferIn" => "تحويل وارد",
+        "TransferOut" => "تحويل صادر",
+        "Opening" => "رصيد افتتاحي",
+        _ when MovementType.StartsWith("Reversal") => "عكس حركة",
+        _ => MovementType
+    };
+}
+
+public class LowStockRow
+{
+    public long ProductId { get; set; }
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public decimal StockQty { get; set; }
+    public decimal MinQty { get; set; }
+    public decimal ReorderQty { get; set; }
+    public string StockText => StockQty.ToString("N3");
+    public string MinText => MinQty.ToString("N3");
+    public string ReorderText => ReorderQty.ToString("N3");
+}
+
+public class ExpiryRow
+{
+    public long LotId { get; set; }
+    public string ProductCode { get; set; } = "";
+    public string ProductName { get; set; } = "";
+    public string LotNumber { get; set; } = "";
+    public string ExpiryDate { get; set; } = "";
+    public decimal QtyBase { get; set; }
+    public int DaysLeft { get; set; }
+    public string QtyText => QtyBase.ToString("N3");
+    public string DaysText => DaysLeft < 0 ? $"منتهي منذ {-DaysLeft} يوم" : $"{DaysLeft} يوم";
+}
+
+public class DashboardStats
+{
+    public long SalesToday { get; set; }
+    public long SalesMonth { get; set; }
+    public long PurchasesToday { get; set; }
+    public long PurchasesMonth { get; set; }
+    public long StockValueCost { get; set; }
+    public long StockValueRetail { get; set; }
+    public long Receivables { get; set; }
+    public long Payables { get; set; }
+    public long CogsMonth { get; set; }
+    public long ExpensesMonth { get; set; }
+    public int ProductCount { get; set; }
+    public int LowStockCount { get; set; }
+    public int ExpiringCount { get; set; }
+    public int ExpiredCount { get; set; }
+    public long EstimatedProfitMonth => SalesMonth - CogsMonth - ExpensesMonth;
+    public List<(string Day, long Amount)> SalesTrend { get; set; } = new();
+    public List<(string Name, decimal Qty, long Amount)> TopProducts { get; set; } = new();
+}
+
+public class AuditEntry
+{
+    public long Id { get; set; }
+    public string ActionDate { get; set; } = "";
+    public string EntityType { get; set; } = "";
+    public long EntityId { get; set; }
+    public string Action { get; set; } = "";
+    public string NewValuesJson { get; set; } = "";
+    public string Reason { get; set; } = "";
+    public string ActionText => Action switch
+    {
+        "Insert" => "إضافة",
+        "Update" => "تعديل",
+        "Post" => "ترحيل",
+        "Cancel" => "إلغاء",
+        "Deactivate" => "إيقاف",
+        "Backup" => "نسخة احتياطية",
+        "Restore" => "استعادة",
+        _ => Action
+    };
+}
+
+public class CashAccount
+{
+    public long Id { get; set; }
+    public string Name { get; set; } = "";
+    public string AccountType { get; set; } = "Cash";
+    public decimal OpeningBalance { get; set; }
+    public bool IsActive { get; set; } = true;
+    public decimal Balance { get; set; }
+    public string TypeText => AccountType == "Bank" ? "بنك" : "خزينة";
+    public string BalanceText => Balance.ToString("N2");
+    public string OpeningText => OpeningBalance.ToString("N2");
+    public override string ToString() => Name;
+}
+
+public class Payment
+{
+    public long Id { get; set; }
+    public string PaymentNo { get; set; } = "";
+    public string PaymentDate { get; set; } = DateTime.Today.ToString("yyyy-MM-dd");
+    public string Direction { get; set; } = "Receipt";
+    public string PartyType { get; set; } = "Customer";
+    public long? PartyId { get; set; }
+    public string PartyName { get; set; } = "";
+    public long CashAccountId { get; set; }
+    public string CashAccountName { get; set; } = "";
+    public string Method { get; set; } = "نقدي";
+    public long AmountMinor { get; set; }
+    public string ReferenceNo { get; set; } = "";
+    public string Notes { get; set; } = "";
+    public string Status { get; set; } = "Posted";
+    public string CreatedAt { get; set; } = "";
+    public long AllocatedMinor { get; set; }
+
+    public string DirectionText => Direction == "Receipt" ? "سند قبض" : "سند صرف";
+    public string AmountText => Money.Text(AmountMinor);
+    public string AllocatedText => Money.Text(AllocatedMinor);
+    public string StatusText => Status == "Cancelled" ? "ملغي" : "مرحّل";
+}
+
+public class PaymentAllocation
+{
+    public long Id { get; set; }
+    public long PaymentId { get; set; }
+    public long DocumentId { get; set; }
+    public string DocumentNo { get; set; } = "";
+    public long AllocatedMinor { get; set; }
+    public string AllocatedText => Money.Text(AllocatedMinor);
+}
+
+public class ExpenseCategory
+{
+    public long Id { get; set; }
+    public string Name { get; set; } = "";
+    public override string ToString() => Name;
+}
+
+public class Expense
+{
+    public long Id { get; set; }
+    public string ExpenseNo { get; set; } = "";
+    public string ExpenseDate { get; set; } = DateTime.Today.ToString("yyyy-MM-dd");
+    public long? CategoryId { get; set; }
+    public string CategoryName { get; set; } = "";
+    public long CashAccountId { get; set; }
+    public string CashAccountName { get; set; } = "";
+    public string Direction { get; set; } = "Expense";
+    public string Description { get; set; } = "";
+    public long AmountMinor { get; set; }
+    public string Notes { get; set; } = "";
+    public string Status { get; set; } = "Posted";
+
+    public string DirectionText => Direction == "Income" ? "إيراد" : "مصروف";
+    public string AmountText => Money.Text(AmountMinor);
+}
+
+public class LedgerRow
+{
+    public string Date { get; set; } = "";
+    public string Kind { get; set; } = "";
+    public string Ref { get; set; } = "";
+    public string Description { get; set; } = "";
+    public long DebitMinor { get; set; }
+    public long CreditMinor { get; set; }
+    public long BalanceMinor { get; set; }
+    public string DebitText => DebitMinor == 0 ? "" : Money.Text(DebitMinor);
+    public string CreditText => CreditMinor == 0 ? "" : Money.Text(CreditMinor);
+    public string BalanceText => Money.Text(BalanceMinor);
+}
+
+public class ReportColumn
+{
+    public string Header { get; set; } = "";
+    public bool Numeric { get; set; }
+    public string Format { get; set; } = "";
+    public double Width { get; set; } = 1;
+    public ReportColumn() { }
+    public ReportColumn(string header, bool numeric = false, string format = "", double width = 1)
+    {
+        Header = header; Numeric = numeric; Format = format; Width = width;
+    }
+}
+
+public class ReportTable
+{
+    public string Title { get; set; } = "";
+    public string Subtitle { get; set; } = "";
+    public List<ReportColumn> Columns { get; set; } = new();
+    public List<object?[]> Rows { get; set; } = new();
+    public object?[]? Totals { get; set; }
+    public bool Wide { get; set; }
+
+    public static string Format(object? v, string format)
+    {
+        if (v == null) return "";
+        if (v is string s) return s;
+        if (v is DateTime dt) return dt.ToString("yyyy-MM-dd");
+        if (v is long l) return format switch { "money" => Money.Text(l), "qty" => (l / 1000m).ToString("N3"), _ => l.ToString("N0") };
+        if (v is decimal d) return format switch { "money" => d.ToString("N2"), "qty" => d.ToString("N3"), "cost" => d.ToString("N4"), _ => d.ToString("N2") };
+        if (v is int i) return i.ToString("N0");
+        if (v is double db) return db.ToString("N2");
+        return v.ToString() ?? "";
+    }
+}
