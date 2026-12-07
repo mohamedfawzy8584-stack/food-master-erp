@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -9,7 +10,8 @@ using FoodMasterERP.Core;
 namespace FoodMasterERP.App;
 
 /// <summary>
-/// يفتح كل شاشة حقيقية (من نفس XAML/الكود المستخدم في التشغيل) ويرسمها إلى PNG.
+/// يفتح كل شاشة حقيقية (من نفس الكود المستخدم في التشغيل) ويرسمها إلى PNG.
+/// الرسم يتم في جذر ثابت المقاس بدون نافذة ولا window chrome، حتى لا يتأثر بدقة شاشة الجهاز.
 /// يعمل على قاعدة بيانات مؤقتة فارغة تماماً - لا تُدخل أي بيانات وهمية.
 /// </summary>
 public static class ScreenshotRunner
@@ -55,23 +57,6 @@ public static class ScreenshotRunner
         var index = 0;
 
         var shell = new ShellView(services);
-        var host = new Window
-        {
-            WindowStyle = WindowStyle.None,
-            ShowInTaskbar = false,
-            ResizeMode = ResizeMode.NoResize,
-            Left = -20000,
-            Top = -20000,
-            Width = w,
-            Height = h,
-            Content = shell,
-            Background = Theme.Bg,
-            FlowDirection = FlowDirection.RightToLeft,
-            FontFamily = Theme.Font
-        };
-        host.Show();
-        Pump();
-
         foreach (var key in PageKeys)
         {
             index++;
@@ -79,8 +64,7 @@ public static class ScreenshotRunner
             try
             {
                 shell.Navigate(key);
-                Pump();
-                Render(shell, Path.Combine(outDir, name), w, h);
+                RenderRoot(shell, Path.Combine(outDir, name), w, h);
                 written.Add(name);
             }
             catch (Exception ex)
@@ -88,12 +72,11 @@ public static class ScreenshotRunner
                 failures.Add($"{key}: {ex.GetType().Name}: {ex.Message}");
             }
         }
-        host.Close();
 
         index++;
-        TryWindow(new FirstRunWindow(services), "first-run", Path.Combine(outDir, $"{index:00}_first-run.png"), w, h, written, failures);
+        TryWindowContent(() => new FirstRunWindow(services), "first-run", Path.Combine(outDir, $"{index:00}_first-run.png"), w, h, written, failures);
         index++;
-        TryWindow(new ReportWindow(services.Reports.StockValue(null, true), services.Settings),
+        TryWindowContent(() => new ReportWindow(services.Reports.StockValue(null, true), services.Settings),
             "report-preview", Path.Combine(outDir, $"{index:00}_report-preview.png"), w, h, written, failures);
 
         var manifest = new List<string>
@@ -101,6 +84,7 @@ public static class ScreenshotRunner
             "FOOD MASTER ERP - لقطات الشاشة",
             $"المقاس: {w}x{h}",
             "قاعدة البيانات: نسخة مؤقتة فارغة، بدون أي بيانات وهمية.",
+            "الرسم: جذر ثابت المقاس بدون نافذة (بدون window chrome).",
             $"تم إنشاء {written.Count} صورة، فشل {failures.Count}.",
             ""
         };
@@ -111,63 +95,48 @@ public static class ScreenshotRunner
         return failures.Count == 0 ? 0 : 2;
     }
 
-    private static void TryWindow(Window win, string key, string path, int w, int h, List<string> written, List<string> failures)
+    private static void TryWindowContent(Func<Window> factory, string key, string path, int w, int h, List<string> written, List<string> failures)
     {
         try
         {
-            win.WindowStyle = WindowStyle.None;
-            win.ShowInTaskbar = false;
-            win.Left = -20000;
-            win.Top = -20000;
-            win.Width = w;
-            win.Height = h;
-            win.Show();
-            Pump();
-            if (win.Content is Visual v) Render(v, path, w, h);
-            else throw new InvalidOperationException("النافذة بلا محتوى");
+            var win = factory();
+            if (win.Content is not UIElement content) throw new InvalidOperationException("النافذة بلا محتوى");
+            win.Content = null;
+            if (content is FrameworkElement fe) fe.FlowDirection = FlowDirection.RightToLeft;
+            RenderRoot(content, path, w, h);
             written.Add(Path.GetFileName(path));
-            win.Close();
         }
         catch (Exception ex)
         {
             failures.Add($"{key}: {ex.GetType().Name}: {ex.Message}");
-            try { win.Close(); } catch { }
         }
     }
 
-    private static void Render(Visual visual, string path, int w, int h)
+    /// <summary>
+    /// يرسم أي عنصر داخل جذر ثابت المقاس اتجاهه LTR (والمحتوى نفسه RTL)، ثم يحفظ PNG.
+    /// </summary>
+    private static void RenderRoot(UIElement content, string path, int w, int h)
     {
-        if (visual is FrameworkElement fe)
+        var root = new Border
         {
-            fe.Width = w;
-            fe.Height = h;
-            fe.Measure(new Size(w, h));
-            fe.Arrange(new Rect(0, 0, w, h));
-            fe.UpdateLayout();
-        }
+            Width = w,
+            Height = h,
+            Background = Theme.Bg,
+            FlowDirection = FlowDirection.LeftToRight,
+            Child = content
+        };
+        root.Measure(new Size(w, h));
+        root.Arrange(new Rect(0, 0, w, h));
+        root.UpdateLayout();
         Pump();
+
         var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
-        rtb.Render(visual);
-        BitmapSource frameSource = rtb;
-        // WPF يرسم العناصر RTL معكوسة أفقياً عند الرسم خارج الشجرة المرئية، فنعيد قلبها.
-        if (visual is FrameworkElement rtl && rtl.FlowDirection == FlowDirection.RightToLeft)
-        {
-            var dv = new DrawingVisual();
-            using (var dc = dv.RenderOpen())
-            {
-                dc.PushTransform(new ScaleTransform(-1, 1, w / 2.0, 0));
-                dc.DrawImage(rtb, new Rect(0, 0, w, h));
-                dc.Pop();
-            }
-            var fixedBmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
-            fixedBmp.Render(dv);
-            frameSource = fixedBmp;
-        }
+        rtb.Render(root);
         var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(frameSource));
+        encoder.Frames.Add(BitmapFrame.Create(rtb));
         using var stream = File.Create(path);
         encoder.Save(stream);
-        if (new FileInfo(path).Length < 2000) throw new InvalidOperationException("الصورة فارغة");
+        if (new FileInfo(path).Length < 3000) throw new InvalidOperationException("الصورة فارغة");
     }
 
     private static void Pump()
