@@ -149,8 +149,8 @@ public sealed class ShellView : Grid
     {
         _nav.Children.Add(new Border
         {
-            Padding = new Thickness(14, 6, 14, 2),
-            Child = new TextBlock { Text = title, Foreground = Theme.Gold, FontSize = 10, FontWeight = FontWeights.Bold, FontFamily = Theme.Font }
+            Padding = new Thickness(14, 4, 14, 0),
+            Child = new TextBlock { Text = title, Foreground = Theme.Gold, FontSize = 9.5, FontWeight = FontWeights.Bold, FontFamily = Theme.Font }
         });
     }
 
@@ -163,9 +163,9 @@ public sealed class ShellView : Grid
             Foreground = Theme.White,
             BorderThickness = new Thickness(0),
             HorizontalContentAlignment = HorizontalAlignment.Right,
-            Padding = new Thickness(16, 4, 16, 4),
+            Padding = new Thickness(16, 2, 16, 2),
             FontFamily = Theme.Font,
-            FontSize = 12,
+            FontSize = 11.5,
             Cursor = System.Windows.Input.Cursors.Hand
         };
         b.Click += (_, _) => Navigate(key);
