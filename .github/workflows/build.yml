@@ -4,8 +4,12 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
+    if: github.actor != 'github-actions[bot]'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +44,7 @@ jobs:
       - name: Zip distribution
         run: Compress-Archive -Path publish\* -DestinationPath FOOD_MASTER_ERP_windows_x64.zip -Force
 
-      - name: Upload windows app
+      - name: Upload windows app artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -48,10 +52,31 @@ jobs:
           path: FOOD_MASTER_ERP_windows_x64.zip
           if-no-files-found: warn
 
-      - name: Upload screenshots
+      - name: Upload screenshots artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
           path: screenshots/**
           if-no-files-found: warn
+
+      - name: Publish screenshots to the repository
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f screenshots
+          git commit -m "screenshots from windows-latest [skip ci]" || echo "no changes"
+          git pull --rebase --autostash || echo "nothing to rebase"
+          git push || echo "push skipped"
+
+      - name: Publish release with the windows zip
+        if: success()
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: FOOD MASTER ERP - windows build ${{ github.run_number }}
+          files: FOOD_MASTER_ERP_windows_x64.zip
+          body: "نسخة ويندوز مستقلة (win-x64). فك الضغط وشغّل FoodMasterERP.exe. لقطات الشاشة داخل مجلد screenshots في المستودع."
