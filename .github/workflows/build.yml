@@ -35,6 +35,11 @@ jobs:
       - name: Publish self-contained win-x64
         run: dotnet publish src/FoodMasterERP.App/FoodMasterERP.App.csproj -c Release -r win-x64 --self-contained true -o publish
 
+      - name: Run the app once and verify the first screen renders (--selftest)
+        run: |
+          $p = Start-Process -FilePath ".\publish\FoodMasterERP.exe" -ArgumentList "--selftest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "فشل فحص التشغيل: البرنامج فتح لكن الشاشة الابتدائية مش ظاهرة" }
+
       - name: Screenshots 1280x800 (real XAML render)
         run: |
           $p = Start-Process -FilePath ".\publish\FoodMasterERP.exe" -ArgumentList "--screenshots","screenshots\1280x800","1280x800" -Wait -PassThru
