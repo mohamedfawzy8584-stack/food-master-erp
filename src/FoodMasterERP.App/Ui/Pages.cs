@@ -28,6 +28,7 @@ public static class PageMap
         "statements" => new StatementsPage(s, shell),
         "reports" => new ReportsPage(s, shell),
         "settings" => new SettingsPage(s, shell),
+        "users" => new UsersPage(s, shell),
         "audit" => new AuditPage(s, shell),
         _ => null
     };
