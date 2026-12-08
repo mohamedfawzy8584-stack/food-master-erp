@@ -246,26 +246,6 @@ if (Test-Path $desktopLnk) {
   Check 'app-opened-from-desktop-icon' $false 'desktop shortcut missing'
 }
 
-$unins = Join-Path $appDir 'unins000.exe'
-Check 'uninstaller-exe' (Test-Path $unins) $unins
-if (Test-Path $unins) {
-  [void](Run-WithTimeout -FilePath $unins -Arguments @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Seconds 180 -Label 'uninstaller')
-  for ($i = 0; $i -lt 120; $i++) {
-    if (-not (Test-Path $appDir)) { break }
-    Start-Sleep -Seconds 1
-  }
-}
-Check 'app-folder-removed' (-not (Test-Path $appDir)) $appDir
-Check 'desktop-shortcut-removed' (-not (Test-Path $desktopLnk)) $desktopLnk
-$smAfter = Get-ChildItem -Path $startMenu -Recurse -Filter '*.lnk' -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'FOOD MASTER ERP*' }
-$smAfterText = 'none'
-if ($smAfter) { $smAfterText = ($smAfter | ForEach-Object { $_.FullName }) -join ',' }
-Check 'start-menu-shortcut-removed' ($null -eq $smAfter) "remaining=$smAfterText"
-$entryAfter = Get-ChildItem $uninstallKey -ErrorAction SilentlyContinue | ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.DisplayName -like 'FOOD MASTER ERP*' }
-$entryAfterName = 'none'
-if ($entryAfter) { $entryAfterName = $entryAfter[0].DisplayName }
-Check 'uninstaller-unregistered' ($null -eq $entryAfter) "remaining=$entryAfterName"
-
 # إثبات من طرف تاني: نفس الشاشة في نافذة حقيقية على سطح المكتب، مش في هارنس الرسم بس.
 $realShot = Join-Path $OutDir '05_products_real_window.png'
 $realOk = $false
@@ -294,6 +274,26 @@ if ((Test-Path $fixtureDb) -and (Test-Path $exePath)) {
   }
 }
 Check 'real-window-products' ($realOk -and (Test-Path $realShot)) $realShot
+
+$unins = Join-Path $appDir 'unins000.exe'
+Check 'uninstaller-exe' (Test-Path $unins) $unins
+if (Test-Path $unins) {
+  [void](Run-WithTimeout -FilePath $unins -Arguments @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Seconds 180 -Label 'uninstaller')
+  for ($i = 0; $i -lt 120; $i++) {
+    if (-not (Test-Path $appDir)) { break }
+    Start-Sleep -Seconds 1
+  }
+}
+Check 'app-folder-removed' (-not (Test-Path $appDir)) $appDir
+Check 'desktop-shortcut-removed' (-not (Test-Path $desktopLnk)) $desktopLnk
+$smAfter = Get-ChildItem -Path $startMenu -Recurse -Filter '*.lnk' -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'FOOD MASTER ERP*' }
+$smAfterText = 'none'
+if ($smAfter) { $smAfterText = ($smAfter | ForEach-Object { $_.FullName }) -join ',' }
+Check 'start-menu-shortcut-removed' ($null -eq $smAfter) "remaining=$smAfterText"
+$entryAfter = Get-ChildItem $uninstallKey -ErrorAction SilentlyContinue | ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.DisplayName -like 'FOOD MASTER ERP*' }
+$entryAfterName = 'none'
+if ($entryAfter) { $entryAfterName = $entryAfter[0].DisplayName }
+Check 'uninstaller-unregistered' ($null -eq $entryAfter) "remaining=$entryAfterName"
 
 $dbExistsAfter = Test-Path $dbPath
 $dbHashAfter = ''
