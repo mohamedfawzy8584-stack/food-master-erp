@@ -1,0 +1,36 @@
+name: Design mockups
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mockups/**'
+      - '.github/workflows/mockups.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Render mockups from real XAML (1366x768 + 1920x1080)
+        shell: powershell
+        run: powershell -STA -NoProfile -ExecutionPolicy Bypass -File mockups/render.ps1 -OutDir mockups/out
+
+      - name: Upload renders
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-mockups
+          path: mockups/out/**
+
+      - name: Commit renders into the repo
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f mockups/out
+          git commit -m "design mockups: rendered previews" || echo "nothing to commit"
+          git push
