@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using FoodMasterERP.Core;
 
@@ -106,7 +107,17 @@ public sealed class ShellView : Grid
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var side = new Border { Background = Theme.NavyLight, Child = new ScrollViewer { Content = _nav, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
+        var side = new Border
+        {
+            Background = Theme.NavyLight,
+            Child = new ScrollViewer
+            {
+                Content = _nav,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Padding = new Thickness(0, 2, 0, 6)
+            }
+        };
 
         AddGroup("الرئيسية");
         AddItem("dashboard", "لوحة التحكم");
@@ -152,8 +163,8 @@ public sealed class ShellView : Grid
     {
         _nav.Children.Add(new Border
         {
-            Padding = new Thickness(14, 3, 14, 0),
-            Child = new TextBlock { Text = title, Foreground = Theme.Gold, FontSize = 9.5, FontWeight = FontWeights.Bold, FontFamily = Theme.Font }
+            Padding = new Thickness(16, 6, 16, 2),
+            Child = new TextBlock { Text = title, Foreground = Theme.Gold, FontSize = 10.5, FontWeight = FontWeights.Bold, FontFamily = Theme.Font }
         });
     }
 
@@ -163,12 +174,13 @@ public sealed class ShellView : Grid
         {
             Content = label,
             Background = Brushes.Transparent,
-            Foreground = Theme.White,
+            Foreground = Theme.NavText,
             BorderThickness = new Thickness(0),
             HorizontalContentAlignment = HorizontalAlignment.Right,
-            Padding = new Thickness(16, 1, 16, 1),
+            Padding = new Thickness(0),
             FontFamily = Theme.Font,
-            FontSize = 11,
+            FontSize = 13,
+            Template = NavButtonTemplate(),
             Cursor = System.Windows.Input.Cursors.Hand
         };
         b.Click += (_, _) => Navigate(key);
@@ -202,6 +214,57 @@ public sealed class ShellView : Grid
         return bar;
     }
 
+    /// <summary>قالب بند القائمة: بدون أي chrome افتراضي، وحالات مرور/ضغط بألوان عالية التباين.</summary>
+    private static ControlTemplate NavButtonTemplate()
+    {
+        var border = new FrameworkElementFactory(typeof(Border), "bd");
+        border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
+        border.SetValue(Border.MarginProperty, new Thickness(8, 1, 8, 1));
+        border.SetValue(Border.PaddingProperty, new Thickness(10, 2, 10, 2));
+        border.SetValue(Border.SnapsToDevicePixelsProperty, true);
+
+        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+        presenter.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right);
+        presenter.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+        border.AppendChild(presenter);
+
+        var template = new ControlTemplate(typeof(Button)) { VisualTree = border };
+
+        var over = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+        over.Setters.Add(new Setter(Border.BackgroundProperty, Theme.NavHover, "bd"));
+        over.Setters.Add(new Setter(Control.ForegroundProperty, Theme.White));
+        template.Triggers.Add(over);
+
+        var down = new Trigger { Property = ButtonBase.IsPressedProperty, Value = true };
+        down.Setters.Add(new Setter(Border.BackgroundProperty, Theme.Gold, "bd"));
+        down.Setters.Add(new Setter(Control.ForegroundProperty, Theme.Navy));
+        template.Triggers.Add(down);
+
+        return template;
+    }
+
+    private void ApplyNavStyles()
+    {
+        foreach (var kv in _navButtons)
+        {
+            kv.Value.Background = kv.Key == _current ? Theme.Gold : Brushes.Transparent;
+            kv.Value.Foreground = kv.Key == _current ? Theme.Navy : Theme.NavText;
+        }
+    }
+
+    /// <summary>يعرض بنداً بحالة "مرور الماوس" (لاختبار التباين في الصور).</summary>
+    public void PreviewHover(string key)
+    {
+        if (!_navButtons.TryGetValue(key, out var b)) return;
+        b.Background = Theme.NavHover;
+        b.Foreground = Theme.White;
+    }
+
+    public void ResetNavStyles() => ApplyNavStyles();
+
+    public Button? NavButton(string key) => _navButtons.TryGetValue(key, out var b) ? b : null;
+
     /// <summary>الشاشة المعروضة حالياً (تُستخدم في اختبارات الرسم).</summary>
     public PageBase? CurrentPage => _host.Content as PageBase;
 
@@ -215,11 +278,7 @@ public sealed class ShellView : Grid
             _current = key;
             _host.Content = page;
             _title.Text = page.PageTitle;
-            foreach (var kv in _navButtons)
-            {
-                kv.Value.Background = kv.Key == key ? Theme.Gold : Brushes.Transparent;
-                kv.Value.Foreground = kv.Key == key ? Theme.Navy : Theme.White;
-            }
+            ApplyNavStyles();
         }
         catch (Exception ex)
         {
