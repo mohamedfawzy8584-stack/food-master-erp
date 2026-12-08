@@ -588,3 +588,23 @@ public sealed class ProductListRow
     public string StatusText => !IsActive ? "موقوف" : StockQty <= 0 ? "خلص" : StockQty <= MinQty ? "تحت الحد" : "طبيعي";
     public string StatusKey => !IsActive ? "off" : StockQty <= 0 ? "bad" : StockQty <= MinQty ? "late" : "ok";
 }
+
+/// <summary>سطر شاشة العملاء/الموردين: الرصيد المستحق وتوزيعه على أعمار الفواتير وآخر حركة.</summary>
+public sealed class PartyAgingRow
+{
+    public long PartyId { get; set; }
+    public string Name { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public long BalanceMinor { get; set; }
+    public long Bucket0Minor { get; set; }
+    public long Bucket1Minor { get; set; }
+    public long Bucket2Minor { get; set; }
+    public long Bucket3Minor { get; set; }
+    public string LastMovement { get; set; } = "";
+    public int OldestDays { get; set; }
+
+    public long Bucket31To90Minor => Bucket1Minor + Bucket2Minor;
+    public string BalanceText => Money.Text(BalanceMinor);
+    public string StatusText => OldestDays <= 30 ? "طبيعي" : OldestDays <= 90 ? "متأخر" : "متأخر جداً";
+    public string StatusKey => OldestDays <= 30 ? "ok" : OldestDays <= 90 ? "late" : "bad";
+}

@@ -345,4 +345,50 @@ public sealed class Reports
         t.Wide = true;
         return t;
     }
+    /// <summary>أرصدة العملاء/الموردين مع أعمار الفواتير المفتوحة وآخر حركة — لشاشة العملاء.</summary>
+    public List<PartyAgingRow> PartyAging(string kind = "Customer")
+    {
+        var docType = kind == "Customer" ? "SalesInvoice" : "PurchaseInvoice";
+        var rows = new Dictionary<long, PartyAgingRow>();
+        foreach (var p in md.Parties(kind, null, true))
+            rows[p.Id] = new PartyAgingRow { PartyId = p.Id, Name = p.Name, Phone = p.Phone, BalanceMinor = Money.ToMinor(p.Balance) };
+
+        using var c = db.Open();
+        using (var q = c.Cmd(@"SELECT d.PartyId,d.DocumentDate,
+                                      d.GrandTotal - COALESCE((SELECT SUM(a.AllocatedAmount) FROM PaymentAllocations a WHERE a.DocumentId=d.Id),0)
+                               FROM Documents d
+                               WHERE d.PartyType=$k AND d.Status='Posted' AND d.DocumentType=$dt
+                                 AND d.PartyId IS NOT NULL
+                                 AND d.GrandTotal > COALESCE((SELECT SUM(a.AllocatedAmount) FROM PaymentAllocations a WHERE a.DocumentId=d.Id),0)")
+                 .P("$k", kind).P("$dt", docType))
+        using (var r = q.ExecuteReader())
+        {
+            while (r.Read())
+            {
+                if (!rows.TryGetValue(r.L(0), out var row)) continue;
+                if (!DateTime.TryParse(r.S(1), out var date)) date = DateTime.Today;
+                var days = Math.Max(0, (DateTime.Today - date.Date).Days);
+                var amount = r.L(2);
+                if (days <= 30) row.Bucket0Minor += amount;
+                else if (days <= 60) row.Bucket1Minor += amount;
+                else if (days <= 90) row.Bucket2Minor += amount;
+                else row.Bucket3Minor += amount;
+                if (days > row.OldestDays) row.OldestDays = days;
+            }
+        }
+
+        using (var q = c.Cmd(@"SELECT PartyId,MAX(d) FROM (
+                                 SELECT PartyId,DocumentDate AS d FROM Documents WHERE PartyType=$k AND Status='Posted'
+                                 UNION ALL
+                                 SELECT PartyId,PaymentDate FROM Payments WHERE PartyType=$k AND Status='Posted')
+                               GROUP BY PartyId").P("$k", kind))
+        using (var r = q.ExecuteReader())
+        {
+            while (r.Read())
+                if (rows.TryGetValue(r.L(0), out var row)) row.LastMovement = r.S(1);
+        }
+
+        return rows.Values.OrderByDescending(x => x.BalanceMinor).ToList();
+    }
+
 }

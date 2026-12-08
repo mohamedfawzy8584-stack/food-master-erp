@@ -21,7 +21,7 @@ public static class ScreenshotRunner
         "dashboard", "sales-new", "sales-list", "quotes", "sales-returns",
         "purchase-new", "purchase-list", "purchase-orders", "purchase-returns",
         "transfer", "adjust", "stock", "itemcard", "products", "lookups",
-        "customers", "suppliers", "treasury", "cash", "statements",
+        "customers", "suppliers", "receipt", "payment", "treasury", "cash", "statements",
         "reports", "settings", "users", "audit"
     };
 
@@ -32,8 +32,8 @@ public static class ScreenshotRunner
         ["purchase-list"] = "فواتير الشراء", ["purchase-orders"] = "أوامر الشراء", ["purchase-returns"] = "مرتجع شراء",
         ["transfer"] = "تحويل بين المخازن", ["adjust"] = "تسوية مخزون", ["stock"] = "المخزون والأرصدة",
         ["itemcard"] = "كارت صنف", ["products"] = "الأصناف", ["lookups"] = "البيانات الأساسية",
-        ["customers"] = "العملاء", ["suppliers"] = "الموردون", ["treasury"] = "الخزينة والبنوك",
-        ["cash"] = "المقبوضات والمدفوعات", ["statements"] = "كشوف الحسابات", ["reports"] = "التقارير",
+        ["customers"] = "العملاء", ["suppliers"] = "الموردون", ["receipt"] = "سند قبض", ["payment"] = "سند صرف", ["treasury"] = "الخزينة والبنوك",
+        ["cash"] = "المقبوضات والمدفوعات", ["statements"] = "كشف حساب عميل", ["reports"] = "التقارير",
         ["settings"] = "الإعدادات والنسخ الاحتياطي", ["users"] = "المستخدمون والصلاحيات", ["audit"] = "سجل التدقيق"
     };
 
