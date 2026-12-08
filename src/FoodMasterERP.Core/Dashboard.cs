@@ -175,7 +175,8 @@ public sealed class Dashboard
                     PartyName = r.S(2),
                     GrandTotalMinor = total,
                     IsCash = paid >= total && total > 0,
-                    TimeText = time
+                    TimeText = time,
+                    DocumentDate = docDate,
                 });
             }
 
