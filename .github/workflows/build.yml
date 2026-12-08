@@ -23,6 +23,12 @@ jobs:
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf" -OutFile "src\FoodMasterERP.App\fonts\Amiri-Regular.ttf"
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Bold.ttf" -OutFile "src\FoodMasterERP.App\fonts\Amiri-Bold.ttf"
 
+      - name: Build the application icon (.ico)
+        run: |
+          & .\.github\scripts\make-icon.ps1 -OutPath "src\FoodMasterERP.App\app.ico"
+          Copy-Item "src\FoodMasterERP.App\app.ico" "installer\app.ico" -Force
+          if (!(Test-Path "src\FoodMasterERP.App\app.ico")) { throw "لم يتم توليد أيقونة البرنامج" }
+
       - name: Restore
         run: dotnet restore FoodMasterERP.sln
 
@@ -39,6 +45,26 @@ jobs:
         run: |
           $p = Start-Process -FilePath ".\publish\FoodMasterERP.exe" -ArgumentList "--selftest" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "فشل فحص التشغيل: البرنامج فتح لكن الشاشة الابتدائية مش ظاهرة" }
+
+      - name: Build the Windows installer (Inno Setup)
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { $iscc = "C:\Program Files\Inno Setup 6\ISCC.exe" }
+          if (!(Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found" }
+          & $iscc "/DMyAppVersion=1.0.${{ github.run_number }}" "installer\setup.iss"
+          if ($LASTEXITCODE -ne 0) { throw "فشل بناء ملف التثبيت" }
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Install it, check the shortcuts and the app, uninstall it (real Windows session)
+        run: |
+          $setup = Get-ChildItem dist -Filter "FOOD_MASTER_ERP_setup_*.exe" | Select-Object -First 1
+          if (!$setup) { throw "ملف التثبيت غير موجود في مجلد dist" }
+          & .\.github\scripts\verify-installer.ps1 -SetupPath $setup.FullName -OutDir "installer-evidence"
+          if ($LASTEXITCODE -ne 0) { throw "فشل فحص التثبيت - راجع installer-evidence\installer-verify.json" }
 
       - name: Screenshots 1280x800 (real XAML render)
         run: |
@@ -63,6 +89,22 @@ jobs:
           path: FOOD_MASTER_ERP_windows_x64.zip
           if-no-files-found: warn
 
+      - name: Upload installer artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FOOD_MASTER_ERP_installer
+          path: dist/*.exe
+          if-no-files-found: warn
+
+      - name: Upload installer evidence artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-evidence
+          path: installer-evidence/**
+          if-no-files-found: warn
+
       - name: Upload screenshots artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -82,12 +124,23 @@ jobs:
           git pull --rebase --autostash || echo "nothing to rebase"
           git push || echo "push skipped"
 
-      - name: Publish release with the windows zip
+      - name: Publish release with the windows zip and the installer
         if: success()
         continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: FOOD MASTER ERP - windows build ${{ github.run_number }}
-          files: FOOD_MASTER_ERP_windows_x64.zip
-          body: "نسخة ويندوز مستقلة (win-x64). فك الضغط وشغّل FoodMasterERP.exe. لقطات الشاشة داخل مجلد screenshots في المستودع."
+          files: |
+            FOOD_MASTER_ERP_windows_x64.zip
+            dist/FOOD_MASTER_ERP_setup_v1.0.${{ github.run_number }}.exe
+          body: |
+            **FOOD_MASTER_ERP_setup_v1.0.${{ github.run_number }}.exe** - ملف التثبيت العادي.
+            شغّله مرة واحدة، وبعدها هتلاقي أيقونة "FOOD MASTER ERP" على سطح المكتب وفي قائمة ابدأ.
+            بيتثبت في %LOCALAPPDATA%\FoodMasterERP\app من غير صلاحيات مدير، وبيظهر في "إضافة وإزالة البرامج" وله إلغاء تثبيت.
+            قاعدة البيانات بتاعتك في %LOCALAPPDATA%\FoodMasterERP\foodmaster.db مش بتتمسح لا بإعادة التثبيت ولا بإلغاء التثبيت.
+
+            **FOOD_MASTER_ERP_windows_x64.zip** - النسخة المحمولة (فك الضغط وشغّل FoodMasterERP.exe من غير تثبيت).
+            النسختين بيستخدموا نفس قاعدة البيانات، فالبيانات واحدة.
+
+            لقطات الشاشة في مجلد screenshots داخل المستودع.
