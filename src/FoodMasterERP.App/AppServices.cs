@@ -12,6 +12,9 @@ public sealed class AppServices
     public Reports Reports { get; }
     public Dashboard Dashboard { get; }
     public BackupService Backup { get; }
+    public Users Users { get; }
+    /// <summary>المستخدم المسجّل حالياً. null يعني تسجيل الدخول غير مفعّل (صلاحيات كاملة).</summary>
+    public UserRow? CurrentUser { get; set; }
     public CompanySettings Settings { get; private set; }
 
     public AppServices(Db db)
@@ -24,6 +27,7 @@ public sealed class AppServices
         Reports = new Reports(db, Inv, Treasury, Md);
         Dashboard = new Dashboard(db, Inv, Md);
         Backup = new BackupService(db, Md);
+        Users = new Users(db);
         Settings = Md.Settings();
     }
 
