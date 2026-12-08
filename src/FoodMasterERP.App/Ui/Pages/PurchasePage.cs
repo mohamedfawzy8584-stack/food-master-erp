@@ -415,7 +415,7 @@ public sealed class PurchasePage : PageBase
         if (existing != null)
         {
             existing.Cartons += 1;
-            if (existing.QtyBox != null) existing.QtyBox.Text = existing.Cartons.ToString("0.###");
+            if (existing.QtyBox != null) existing.QtyBox.Text = Fmt.Plain(existing.Cartons);
             RefreshLines();
             return;
         }
@@ -479,7 +479,7 @@ public sealed class PurchasePage : PageBase
         var qtyRow = new StackPanel { Orientation = Orientation.Horizontal };
         line.QtyBox = new TextBox
         {
-            Text = line.Cartons.ToString("0.###"), Width = 56, FontSize = 14, FontWeight = FontWeights.Bold,
+            Text = Fmt.Plain(line.Cartons), Width = 56, FontSize = 14, FontWeight = FontWeights.Bold,
             FontFamily = Theme.Font, BorderBrush = Theme.Gold, BorderThickness = new Thickness(1.2),
             Padding = new Thickness(4, 3, 4, 3), TextAlignment = TextAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center
@@ -505,7 +505,7 @@ public sealed class PurchasePage : PageBase
         var priceBox = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         line.PriceBox = new TextBox
         {
-            Text = Money.FromMinor(line.UnitPriceMinor).ToString("0.00"), Width = 116, FontSize = 13.5,
+            Text = Fmt.Plain2(Money.FromMinor(line.UnitPriceMinor)), Width = 116, FontSize = 13.5,
             FontWeight = FontWeights.Bold, FontFamily = Theme.Font, BorderBrush = Theme.Line,
             Padding = new Thickness(4, 3, 4, 3), TextAlignment = TextAlignment.Left,
             VerticalContentAlignment = VerticalAlignment.Center

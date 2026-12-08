@@ -116,9 +116,9 @@ public sealed class ItemCardPage : PageBase
         var moves = S.Inv.Movements(p.Id, out var opening, from, to, wh);
         _info.Children.Add(Ui.Kpi("الصنف", full.Name));
         _info.Children.Add(Ui.Kpi("الوحدة", full.BaseUnitName));
-        _info.Children.Add(Ui.Kpi("الرصيد الحالي", S.Inv.QtyOnHand(p.Id, wh).ToString("N3")));
-        _info.Children.Add(Ui.Kpi("متوسط التكلفة", S.Inv.AvgCost(p.Id, wh).ToString("N4")));
-        _info.Children.Add(Ui.Kpi("رصيد أول المدة", opening.ToString("N3")));
+        _info.Children.Add(Ui.Kpi("الرصيد الحالي", Fmt.Qty(S.Inv.QtyOnHand(p.Id, wh))));
+        _info.Children.Add(Ui.Kpi("متوسط التكلفة", Fmt.Cost(S.Inv.AvgCost(p.Id, wh))));
+        _info.Children.Add(Ui.Kpi("رصيد أول المدة", Fmt.Qty(opening)));
         _host.Content = Ui.Grid(moves, ("التاريخ", "MovementDate", 130), ("نوع الحركة", "TypeText", 100), ("المستند", "DocumentNo", 100),
             ("المخزن", "WarehouseName", 130), ("التشغيلة", "LotNumber", 90), ("وارد", "QtyInText", 70), ("منصرف", "QtyOutText", 70),
             ("الرصيد", "BalanceText", 80), ("التكلفة", "UnitCostText", 80));

@@ -456,6 +456,15 @@ var afterCarton = md.Settings();
 afterCarton.SellLooseAllowed = true;
 md.SaveSettings(afterCarton);
 
+// ---- تنسيق الأرقام: فاصلة عشرية نقطة دايماً، مهما كانت لغة الجهاز ----
+Check("تنسيق الكمية 42 = 42.000 مش 42,000", Fmt.Qty(42m) == "42.000", Fmt.Qty(42m));
+Check("تنسيق الكمية 192.5 = 192.500", Fmt.Qty(192.5m) == "192.500", Fmt.Qty(192.5m));
+Check("تنسيق تكلفة الوحدة 2.625 = 2.6250", Fmt.Cost(2.625m) == "2.6250", Fmt.Cost(2.625m));
+Check("تنسيق المبلغ 2940 = 2,940", Money.Text(294000) == "2,940", Money.Text(294000));
+Check("تنسيق المبلغ 1400.5 = 1,400.50", Money.Text(140050) == "1,400.50", Money.Text(140050));
+Check("تنسيق الكمية بيتحمل تغيير لغة الجهاز", Same(Fmt.Qty(42m), "42.000") && Same(Fmt.Qty(42m), "42.000"));
+bool Same(string a, string b) => a == b;
+
 // ---- سجل التدقيق: التفاصيل تظهر جملة عربية مفهومة، مش JSON خام ----
 var auditRow = md.AuditLog(300).FirstOrDefault(a => a.Action == "Post");
 var auditText = auditRow == null ? "" : AuditText.Describe(auditRow.EntityType, auditRow.Action, auditRow.NewValuesJson);

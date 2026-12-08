@@ -104,7 +104,7 @@ public static class PrintService
         foreach (var it in items)
         {
             var row = new TableRow();
-            foreach (var cell in new[] { it.ProductName, it.Qty.ToString("N3"), it.UnitName, it.UnitPriceText, it.DiscountText, it.LineTotalText })
+            foreach (var cell in new[] { it.ProductName, Fmt.Qty(it.Qty), it.UnitName, it.UnitPriceText, it.DiscountText, it.LineTotalText })
                 row.Cells.Add(new TableCell(new Paragraph(new Run(cell)) { FontSize = thermal ? 8 : 9 }));
             body.Rows.Add(row);
         }
@@ -177,7 +177,7 @@ public static class PrintService
         foreach (var it in items)
         {
             var row = new TableRow();
-            var a5Cells = new[] { it.ProductName, it.Qty.ToString("0.###"), it.UnitName, it.UnitPriceText, it.LineTotalText };
+            var a5Cells = new[] { it.ProductName, Fmt.Plain(it.Qty), it.UnitName, it.UnitPriceText, it.LineTotalText };
             for (var ci = 0; ci < a5Cells.Length; ci++)
                 row.Cells.Add(new TableCell(new Paragraph(new Run(a5Cells[ci]))
                 {

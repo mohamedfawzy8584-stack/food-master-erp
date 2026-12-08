@@ -61,7 +61,7 @@ public sealed class CashPage : PageBase
     {
         var name = Ui.Tb(a.Name, 240);
         var type = Ui.CbRaw(new object[] { "خزينة نقدية", "حساب بنكي" }, a.AccountType == "Bank" ? "حساب بنكي" : "خزينة نقدية", 160);
-        var opening = Ui.Tb(a.OpeningBalance.ToString("0.00"), 130);
+        var opening = Ui.Tb(Fmt.Plain2(a.OpeningBalance), 130);
         var active = Ui.Chk("نشط", a.IsActive);
         var body = Ui.Col(Ui.Field("الاسم *", name), Ui.Field("النوع", type), Ui.Field("رصيد افتتاحي", opening), active);
         return Ui.EditDialog(a.Id == 0 ? "خزينة جديدة" : "تعديل خزينة", body, () =>

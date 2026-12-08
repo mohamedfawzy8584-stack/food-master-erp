@@ -160,7 +160,7 @@ public sealed class SalePage : PageBase
                 Ui.Row(Ui.T("خصم على الفاتورة", 12, false, Theme.Muted), _discount,
                        Ui.T("تاريخ الاستحقاق", 12, false, Theme.Muted), _due),
                 Ui.Row(Ui.T("ملاحظات", 12, false, Theme.Muted), _notes),
-                Ui.Muted("الضريبة " + (S.Settings.TaxEnabled ? "مطبقة بنسبة " + S.Settings.DefaultTaxRate.ToString("0.##") + "%" : "غير مطبقة من الإعدادات"), 11.5))
+                Ui.Muted("الضريبة " + (S.Settings.TaxEnabled ? "مطبقة بنسبة " + Fmt.Trim2(S.Settings.DefaultTaxRate) + "%" : "غير مطبقة من الإعدادات"), 11.5))
         };
         var inner = new StackPanel();
         inner.Children.Add(grid);
@@ -461,7 +461,7 @@ public sealed class SalePage : PageBase
         if (existing != null)
         {
             existing.Cartons += 1;
-            if (existing.QtyBox != null) existing.QtyBox.Text = existing.Cartons.ToString("0.###");
+            if (existing.QtyBox != null) existing.QtyBox.Text = Fmt.Plain(existing.Cartons);
             RefreshLines();
             return;
         }
@@ -538,7 +538,7 @@ public sealed class SalePage : PageBase
         var qtyRow = new StackPanel { Orientation = Orientation.Horizontal };
         line.QtyBox = new TextBox
         {
-            Text = line.Cartons.ToString("0.###"), Width = 56, FontSize = 14, FontWeight = FontWeights.Bold,
+            Text = Fmt.Plain(line.Cartons), Width = 56, FontSize = 14, FontWeight = FontWeights.Bold,
             FontFamily = Theme.Font, BorderBrush = Theme.Gold, BorderThickness = new Thickness(1.2),
             Padding = new Thickness(4, 3, 4, 3), TextAlignment = TextAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center

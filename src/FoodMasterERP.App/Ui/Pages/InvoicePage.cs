@@ -141,7 +141,7 @@ public sealed class InvoicePage : PageBase
     private void OnPayMethod()
     {
         if (_payMethod.SelectedItem as string == "نقدي")
-            _paid.Text = Money.FromMinor(ComputeGrand()).ToString("0.00");
+            _paid.Text = Fmt.Plain2(Money.FromMinor(ComputeGrand()));
     }
 
     private long ComputeGrand()
@@ -256,16 +256,16 @@ public sealed class InvoicePage : PageBase
         if (product == null) return;
         var units = new List<object> { new Unit { Id = product.BaseUnitId, Name = product.BaseUnitName } };
         units.AddRange(S.Md.ProductUnits(product.Id));
-        var qty = Ui.Tb(line.Qty.ToString("0.###"), 100);
+        var qty = Ui.Tb(Fmt.Plain(line.Qty), 100);
         var unitCombo = Ui.CbRaw(units, units[0], 140, "Name");
-        var price = Ui.Tb(Money.FromMinor(line.UnitPriceMinor).ToString("0.00"), 110);
-        var disc = Ui.Tb(Money.FromMinor(line.DiscountMinor).ToString("0.00"), 100);
-        var tax = Ui.Tb(line.TaxRate.ToString("0.##"), 90);
+        var price = Ui.Tb(Fmt.Plain2(Money.FromMinor(line.UnitPriceMinor)), 110);
+        var disc = Ui.Tb(Fmt.Plain2(Money.FromMinor(line.DiscountMinor)), 100);
+        var tax = Ui.Tb(Fmt.Trim2(line.TaxRate), 90);
         var lot = Ui.Tb(line.LotNumber, 130);
         var expiry = Ui.Tb(line.ExpiryDate, 120);
         var sign = Ui.CbRaw(new object[] { "زيادة", "نقص" }, line.Sign >= 0 ? "زيادة" : "نقص", 100);
         var body = Ui.Col(
-            Ui.T("الصنف: " + product.Name + "  —  المتاح: " + S.Inv.QtyOnHand(product.Id, (_wh.SelectedItem as Warehouse)?.Id).ToString("N3"), 12, true),
+            Ui.T("الصنف: " + product.Name + "  —  المتاح: " + Fmt.Qty(S.Inv.QtyOnHand(product.Id, (_wh.SelectedItem as Warehouse)?.Id)), 12, true),
             Ui.Field("الكمية *", qty), Ui.Field("الوحدة", unitCombo), Ui.Field("سعر الوحدة", price),
             Ui.Field("الخصم", disc), Ui.Field("ضريبة %", tax));
         if (product.TrackExpiry || _type is "PurchaseInvoice" or "SalesReturn")

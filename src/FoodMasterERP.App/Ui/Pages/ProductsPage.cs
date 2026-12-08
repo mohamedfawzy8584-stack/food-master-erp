@@ -387,9 +387,9 @@ public sealed class ProductsPage : PageBase
         var unit = Ui.CbRaw(units.Cast<object>(), units.FirstOrDefault(u => u.Id == model.BaseUnitId) ?? units[0], 150, "Name");
 
         var existingCarton = pu.Where(x => x.FactorToBase > 1).OrderByDescending(x => x.FactorToBase).FirstOrDefault();
-        var cartonFactor = Ui.Tb(existingCarton == null ? "" : existingCarton.FactorToBase.ToString("0.###"), 90);
-        var cartonPrice = Ui.Tb(existingCarton == null ? "0" : Money.FromMinor(existingCarton.SalePriceMinor).ToString("0.00"), 110);
-        var cartonCost = Ui.Tb(existingCarton == null ? "0" : Money.FromMinor(existingCarton.PurchasePriceMinor).ToString("0.00"), 110);
+        var cartonFactor = Ui.Tb(existingCarton == null ? "" : Fmt.Plain(existingCarton.FactorToBase), 90);
+        var cartonPrice = Ui.Tb(existingCarton == null ? "0" : Fmt.Plain2(Money.FromMinor(existingCarton.SalePriceMinor)), 110);
+        var cartonCost = Ui.Tb(existingCarton == null ? "0" : Fmt.Plain2(Money.FromMinor(existingCarton.PurchasePriceMinor)), 110);
         var loads = Ui.Tb(model.LoadCartons > 0 ? model.LoadCartons.ToString() : "0", 90);
         var unitHint = Ui.Muted("مثال: الكرتونة = 6 " + (units.FirstOrDefault(u => u.Id == model.BaseUnitId)?.Name ?? "وحدة"), 11.5);
 
@@ -406,12 +406,12 @@ public sealed class ProductsPage : PageBase
         stack.Children.Add(unitHint);
         stack.Children.Add(Ui.Row(Ui.T("الحمولة =", 12.5, false, Theme.Muted), loads, Ui.T("كرتونة (0 = مفيش حمولة)", 12.5, false, Theme.Muted)));
 
-        var pp = Ui.Tb(Money.FromMinor(model.PurchasePriceMinor).ToString("0.00"), 110);
-        var rp = Ui.Tb(Money.FromMinor(model.RetailPriceMinor).ToString("0.00"), 110);
-        var wp = Ui.Tb(Money.FromMinor(model.WholesalePriceMinor).ToString("0.00"), 110);
-        var min = Ui.Tb(model.MinQty.ToString("0.###"), 110);
-        var reorder = Ui.Tb(model.ReorderQty.ToString("0.###"), 110);
-        var tax = Ui.Tb(model.DefaultTaxRate.ToString("0.##"), 110);
+        var pp = Ui.Tb(Fmt.Plain2(Money.FromMinor(model.PurchasePriceMinor)), 110);
+        var rp = Ui.Tb(Fmt.Plain2(Money.FromMinor(model.RetailPriceMinor)), 110);
+        var wp = Ui.Tb(Fmt.Plain2(Money.FromMinor(model.WholesalePriceMinor)), 110);
+        var min = Ui.Tb(Fmt.Plain(model.MinQty), 110);
+        var reorder = Ui.Tb(Fmt.Plain(model.ReorderQty), 110);
+        var tax = Ui.Tb(Fmt.Trim2(model.DefaultTaxRate), 110);
         stack.Children.Add(Ui.T("أسعار الوحدة الأساسية (للفكة بس، مش للبيع العادي)", 13, true, Theme.Navy));
         stack.Children.Add(Ui.Row(Ui.Field("تكلفة الوحدة", pp, 100), Ui.Field("سعر القطاعي", rp, 100), Ui.Field("سعر الجملة", wp, 100)));
         stack.Children.Add(Ui.Row(Ui.Field("حد أدنى", min, 100), Ui.Field("كمية إعادة الطلب", reorder, 120), Ui.Field("ضريبة %", tax, 90)));

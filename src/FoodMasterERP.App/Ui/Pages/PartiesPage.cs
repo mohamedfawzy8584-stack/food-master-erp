@@ -63,9 +63,9 @@ public sealed class PartiesPage : PageBase
         var area = Ui.Tb(p.Area, 160);
         var address = Ui.Tb(p.Address, 300);
         var tax = Ui.Tb(p.TaxNumber, 160);
-        var credit = Ui.Tb(p.CreditLimit.ToString("0.00"), 120);
+        var credit = Ui.Tb(Fmt.Plain2(p.CreditLimit), 120);
         var terms = Ui.Tb(p.PaymentTermsDays.ToString(), 90);
-        var opening = Ui.Tb(p.OpeningBalance.ToString("0.00"), 120);
+        var opening = Ui.Tb(Fmt.Plain2(p.OpeningBalance), 120);
         var notes = Ui.Tb(p.Notes, 300);
         var active = Ui.Chk("نشط", p.IsActive);
         var body = Ui.Col(

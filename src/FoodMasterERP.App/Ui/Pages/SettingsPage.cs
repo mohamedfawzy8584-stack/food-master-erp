@@ -31,7 +31,7 @@ public sealed class SettingsPage : PageBase
         _address.Text = st.Address;
         _tax.Text = st.TaxNumber;
         _currency.Text = st.CurrencyCode;
-        _defaultTax.Text = st.DefaultTaxRate.ToString("0.##");
+        _defaultTax.Text = Fmt.Trim2(st.DefaultTaxRate);
         _expiryDays.Text = st.ExpiryAlertDays.ToString();
         _footer.Text = st.InvoiceFooterNote;
         _taxEnabled.IsChecked = st.TaxEnabled;

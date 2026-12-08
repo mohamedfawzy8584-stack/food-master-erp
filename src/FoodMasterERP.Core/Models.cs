@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace FoodMasterERP.Core;
 
 /// <summary>المبالغ المالية تُخزَّن كأعداد صحيحة بالقروش (×100) لتجنب أخطاء الكسور العشرية.</summary>
@@ -11,8 +13,26 @@ public static class Money
     public static string Text(decimal amount) => Format(amount);
     private static string Format(decimal amount)
         => amount == decimal.Round(amount, 2) && amount == decimal.Round(amount, 0)
-            ? amount.ToString("N0")
-            : amount.ToString("N2");
+            ? Fmt.Int(amount)
+            : amount.ToString("#,##0.00", CultureInfo.InvariantCulture);
+}
+
+/// <summary>
+/// تنسيق واحد للأرقام في البرنامج كله: الفاصلة العشرية "." والفاصلة الألفية "," دايماً،
+/// مهما كانت لغة الجهاز. الاعتماد على لغة الجهاز كان بيطبع 42.000 كـ"42,000" لأن الفاصلة
+/// العشرية في ar-EG هي ٫ اللي بتتشبه بالفاصلة الألفية، فالكارت كان بيقرأ 42 ألف.
+/// </summary>
+public static class Fmt
+{
+    static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+    public static string Qty(decimal v) => v.ToString("#,##0.000", Inv);
+    public static string Cost(decimal v) => v.ToString("#,##0.0000", Inv);
+    public static string Plain(decimal v) => v.ToString("0.###", Inv);
+    public static string Plain2(decimal v) => v.ToString("0.00", Inv);
+    public static string Trim2(decimal v) => v.ToString("0.##", Inv);
+    public static string Int(decimal v) => v.ToString("#,##0", Inv);
+    public static string Int(long v) => v.ToString("#,##0", Inv);
+    public static string Plain2(double v) => v.ToString("0.00", Inv);
 }
 
 public class CompanySettings
@@ -98,7 +118,7 @@ public class Product
     public string PurchasePriceText => Money.Text(PurchasePriceMinor);
     public string RetailPriceText => Money.Text(RetailPriceMinor);
     public string WholesalePriceText => Money.Text(WholesalePriceMinor);
-    public string StockText => StockQty.ToString("0.###");
+    public string StockText => Fmt.Plain(StockQty);
     public string StatusText => IsActive ? "نشط" : "موقوف";
     public override string ToString() => $"{Code} - {Name}";
 }
@@ -113,7 +133,7 @@ public class ProductUnit
     public string Barcode { get; set; } = "";
     public long SalePriceMinor { get; set; }
     public long PurchasePriceMinor { get; set; }
-    public string FactorText => FactorToBase.ToString("0.###");
+    public string FactorText => Fmt.Plain(FactorToBase);
     public string SalePriceText => Money.Text(SalePriceMinor);
     public string PurchasePriceText => Money.Text(PurchasePriceMinor);
 }
@@ -222,8 +242,8 @@ public class DocumentItem
     public long LineTotalMinor { get; set; }
     public decimal UnitCostAtPosting { get; set; }
 
-    public string QtyText => Qty.ToString("N3");
-    public string QtyBaseText => QtyBase.ToString("N3");
+    public string QtyText => Fmt.Qty(Qty);
+    public string QtyBaseText => Fmt.Qty(QtyBase);
     public string UnitPriceText => Money.Text(UnitPriceMinor);
     public string DiscountText => Money.Text(DiscountMinor);
     public string TaxText => Money.Text(TaxAmountMinor);
@@ -250,8 +270,8 @@ public class StockRow
     /// <summary>المتاح بالكرتونة والفكة: 12 كرتونة + 4 كيس.</summary>
     public string CartonQtyText => Carton.Text(QtyBase, CartonFactor, BaseUnitName);
 
-    public string QtyText => QtyBase.ToString("N3");
-    public string AvgCostText => AvgCost.ToString("N4");
+    public string QtyText => Fmt.Qty(QtyBase);
+    public string AvgCostText => Fmt.Cost(AvgCost);
     public string ValueCostText => Money.Text(Money.ToMinor(QtyBase * AvgCost));
     public string ValueRetailText => Money.Text(Money.ToMinor(QtyBase * Money.FromMinor(RetailPriceMinor)));
 }
@@ -275,10 +295,10 @@ public class StockMovement
     public decimal UnitCost { get; set; }
     public string Notes { get; set; } = "";
 
-    public string QtyInText => QtyIn == 0 ? "" : QtyIn.ToString("N3");
-    public string QtyOutText => QtyOut == 0 ? "" : QtyOut.ToString("N3");
-    public string BalanceText => BalanceAfter.ToString("N3");
-    public string UnitCostText => UnitCost.ToString("N4");
+    public string QtyInText => QtyIn == 0 ? "" : Fmt.Qty(QtyIn);
+    public string QtyOutText => QtyOut == 0 ? "" : Fmt.Qty(QtyOut);
+    public string BalanceText => Fmt.Qty(BalanceAfter);
+    public string UnitCostText => Fmt.Cost(UnitCost);
     public string TypeText => MovementType switch
     {
         "PurchaseIn" => "وارد شراء",
@@ -303,9 +323,9 @@ public class LowStockRow
     public decimal StockQty { get; set; }
     public decimal MinQty { get; set; }
     public decimal ReorderQty { get; set; }
-    public string StockText => StockQty.ToString("N3");
-    public string MinText => MinQty.ToString("N3");
-    public string ReorderText => ReorderQty.ToString("N3");
+    public string StockText => Fmt.Qty(StockQty);
+    public string MinText => Fmt.Qty(MinQty);
+    public string ReorderText => Fmt.Qty(ReorderQty);
 }
 
 public class ExpiryRow
@@ -317,7 +337,7 @@ public class ExpiryRow
     public string ExpiryDate { get; set; } = "";
     public decimal QtyBase { get; set; }
     public int DaysLeft { get; set; }
-    public string QtyText => QtyBase.ToString("N3");
+    public string QtyText => Fmt.Qty(QtyBase);
     public string DaysText => DaysLeft < 0 ? $"منتهي منذ {-DaysLeft} يوم" : $"{DaysLeft} يوم";
 }
 
@@ -480,10 +500,10 @@ public class ReportTable
         if (v == null) return "";
         if (v is string s) return s;
         if (v is DateTime dt) return dt.ToString("yyyy-MM-dd");
-        if (v is long l) return format switch { "money" => Money.Text(l), "qty" => (l / 1000m).ToString("N3"), _ => l.ToString("N0") };
-        if (v is decimal d) return format switch { "money" => Money.Text(d), "qty" => d.ToString("N3"), "cost" => d.ToString("N4"), _ => d.ToString("N2") };
-        if (v is int i) return i.ToString("N0");
-        if (v is double db) return db.ToString("N2");
+        if (v is long l) return format switch { "money" => Money.Text(l), "qty" => (l / 1000m).ToString("N3"), _ => Fmt.Int(l) };
+        if (v is decimal d) return format switch { "money" => Money.Text(d), "qty" => Fmt.Qty(d), "cost" => Fmt.Cost(d), _ => Fmt.Plain2(d) };
+        if (v is int i) return Fmt.Int(i);
+        if (v is double db) return Fmt.Plain2(db);
         return v.ToString() ?? "";
     }
 }
@@ -519,7 +539,7 @@ public static class Carton
     public static decimal CartonsToLoads(decimal cartons, int loadCartons)
         => loadCartons <= 0 ? 0m : cartons / loadCartons;
 
-    public static string Num(decimal v) => v == decimal.Truncate(v) ? v.ToString("N0") : v.ToString("0.###");
+    public static string Num(decimal v) => v == decimal.Truncate(v) ? Fmt.Int(v) : Fmt.Plain(v);
 
     /// <summary>نص عربي للمتاح: "12 كرتونة + 4 كيس"، أو "4 كيس"، أو "0".</summary>
     public static string Text(decimal qtyBase, decimal factor, string baseUnitName)
@@ -530,7 +550,7 @@ public static class Carton
         var (cartons, loose) = Split(qtyBase, f);
         if (cartons == 0 && loose == 0m) return "0";
         var parts = new List<string>();
-        if (cartons != 0) parts.Add(cartons.ToString("N0") + " " + CartonName);
+        if (cartons != 0) parts.Add(Fmt.Int(cartons) + " " + CartonName);
         if (loose != 0m) parts.Add(Num(loose) + " " + unit);
         return string.Join(" + ", parts);
     }

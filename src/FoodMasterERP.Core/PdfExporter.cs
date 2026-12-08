@@ -200,7 +200,7 @@ public static class PdfExporter
                         foreach (var it in items)
                         {
                             t.Cell().BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2).Padding(2.5f).Text(it.ProductName).FontFamily(FontFamily).FontSize(thermal ? 6.5f : 8);
-                            t.Cell().BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2).Padding(2.5f).Text(it.Qty.ToString("N3")).FontFamily(FontFamily).FontSize(thermal ? 6.5f : 8);
+                            t.Cell().BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2).Padding(2.5f).Text(Fmt.Qty(it.Qty)).FontFamily(FontFamily).FontSize(thermal ? 6.5f : 8);
                             t.Cell().BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2).Padding(2.5f).Text(it.UnitName).FontFamily(FontFamily).FontSize(thermal ? 6.5f : 8);
                             t.Cell().BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2).Padding(2.5f).Text(it.UnitPriceText).FontFamily(FontFamily).FontSize(thermal ? 6.5f : 8);
                             t.Cell().BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2).Padding(2.5f).Text(it.DiscountText).FontFamily(FontFamily).FontSize(thermal ? 6.5f : 8);

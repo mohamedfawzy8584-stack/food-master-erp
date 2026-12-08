@@ -29,12 +29,12 @@ public class DocumentLine
     public long TaxMinor => Money.ToMinor(Money.FromMinor(NetMinor) * TaxRate / 100m);
     public long LineTotalMinor => NetMinor + TaxMinor;
 
-    public string QtyText => Qty.ToString("N3");
+    public string QtyText => Fmt.Qty(Qty);
     public string UnitPriceText => Money.Text(UnitPriceMinor);
     public string DiscountText => Money.Text(DiscountMinor);
     public string TaxText => Money.Text(TaxMinor);
     public string LineTotalText => Money.Text(LineTotalMinor);
-    public string QtyBaseText => QtyBase.ToString("N3");
+    public string QtyBaseText => Fmt.Qty(QtyBase);
 }
 
 public sealed class Documents
@@ -334,7 +334,7 @@ public sealed class Documents
         if (remaining > 0.0000001m)
         {
             if (!allowNegative)
-                throw new AppException($"الرصيد غير كافٍ للصنف \"{line.ProductName}\" في المخزن. المتاح: {available:N3}، المطلوب: {line.QtyBase:N3}. " +
+                throw new AppException($"الرصيد غير كافٍ للصنف \"{line.ProductName}\" في المخزن. المتاح: {Fmt.Qty(available)}، المطلوب: {Fmt.Qty(line.QtyBase)}. " +
                                        "عدّل الكمية أو فعّل السماح بالمخزون السالب من الإعدادات.");
             var cost = line.UnitCost > 0 ? line.UnitCost : inv.AvgCost(line.ProductId, warehouseId);
             var lotId = line.LotId;
@@ -596,7 +596,7 @@ public sealed class Documents
         if (p == null || p.CreditLimit <= 0) return null;
         var newBalance = p.Balance + Money.FromMinor(extraMinor);
         if (newBalance > p.CreditLimit)
-            return $"تجاوز حد الائتمان للعميل {p.Name}. الحد: {p.CreditLimit:N2}، الرصيد بعد العملية: {newBalance:N2}. هل تريد المتابعة؟";
+            return $"تجاوز حد الائتمان للعميل {p.Name}. الحد: {Fmt.Plain2(p.CreditLimit)}، الرصيد بعد العملية: {Fmt.Plain2(newBalance)}. هل تريد المتابعة؟";
         return null;
     }
 }
