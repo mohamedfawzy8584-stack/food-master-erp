@@ -159,7 +159,7 @@ public static class PrintService
         flow.Blocks.Add(info);
 
         var table = new Table { CellSpacing = 0, BorderBrush = Theme.Line, BorderThickness = new Thickness(0.5) };
-        foreach (var w in new[] { 3.0, 0.9, 0.9, 1.0, 1.1 })
+        foreach (var w in new[] { 3.0, 0.8, 0.9, 0.9, 1.2 })
             table.Columns.Add(new TableColumn { Width = new GridLength(w, GridUnitType.Star) });
         var head = new TableRowGroup();
         var hr = new TableRow { Background = Theme.Navy };
@@ -168,6 +168,7 @@ public static class PrintService
             hr.Cells.Add(new TableCell(new Paragraph(new Run(a5Head[hi]))
             {
                 FontSize = 8.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White,
+                Padding = new Thickness(3, 2, 3, 2),
                 TextAlignment = hi == 0 ? TextAlignment.Right : TextAlignment.Center
             }));
         head.Rows.Add(hr);
@@ -180,7 +181,8 @@ public static class PrintService
             for (var ci = 0; ci < a5Cells.Length; ci++)
                 row.Cells.Add(new TableCell(new Paragraph(new Run(a5Cells[ci]))
                 {
-                    FontSize = 8.5, TextAlignment = ci == 0 ? TextAlignment.Right : TextAlignment.Center
+                    FontSize = 8.5, Padding = new Thickness(3, 2, 3, 2),
+                    TextAlignment = ci == 0 ? TextAlignment.Right : TextAlignment.Center
                 }));
             body.Rows.Add(row);
         }

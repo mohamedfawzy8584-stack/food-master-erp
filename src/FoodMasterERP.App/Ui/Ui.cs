@@ -144,7 +144,8 @@ public static class Ui
         var d = new DatePicker { Width = width, Margin = new Thickness(0, 0, 8, 0), FontFamily = Theme.Font };
         // قالب التاريخ الافتراضي بيرسم أيقونة تقويم بتطلع أرقام غريبة مع الخط العربي فوق التاريخ،
         // فبنستبدلها بسهم صغير ونظبط مساحة النص.
-        d.Loaded += (_, _) =>
+        // ApplyTemplate فوراً: الرسم خارج نافذة حقيقية مش بيبعت Loaded، فالإصلاح لازم يتحسب دلوقتي
+        void Fix()
         {
             if (d.Template.FindName("PART_Button", d) is Button b)
             {
@@ -166,7 +167,10 @@ public static class Ui
                 tb.VerticalContentAlignment = VerticalAlignment.Center;
                 tb.FontFamily = Theme.Font;
             }
-        };
+        }
+        d.ApplyTemplate();
+        Fix();
+        d.Loaded += (_, _) => Fix();
         if (DateTime.TryParse(date, out var dt)) d.SelectedDate = dt;
         else d.SelectedDate = DateTime.Today;
         return d;
