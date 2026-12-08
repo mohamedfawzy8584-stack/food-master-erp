@@ -193,7 +193,7 @@ public static class PrintService
         {
             var par = new Paragraph { TextAlignment = TextAlignment.Left, Margin = new Thickness(0, 0, 0, 2) };
             par.Inlines.Add(new Run(label + "  ") { FontSize = bold ? 11 : 9.5, Foreground = bold ? Theme.Navy : Theme.Muted });
-            par.Inlines.Add(new Run(value + " " + c.CurrencyCode) { FontSize = bold ? 12 : 9.5, FontWeight = bold ? FontWeights.Bold : FontWeights.Normal, Foreground = color ?? Theme.Text });
+            par.Inlines.Add(new Run(value + " ج.م") { FontSize = bold ? 12 : 9.5, FontWeight = bold ? FontWeights.Bold : FontWeights.Normal, Foreground = color ?? Theme.Text });
             flow.Blocks.Add(par);
         }
 

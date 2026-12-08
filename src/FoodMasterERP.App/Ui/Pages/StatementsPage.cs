@@ -144,7 +144,7 @@ public sealed class StatementsPage : PageBase
         h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
         h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
         h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
-        void H(string t, int c) { var el = Ui.Muted(t, 12.5); SetColumn(el, c); el.HorizontalAlignment = c >= 2 ? HorizontalAlignment.Right : HorizontalAlignment.Left; h.Children.Add(el); }
+        void H(string t, int c) { var el = Ui.Muted(t, 12.5); SetColumn(el, c); el.HorizontalAlignment = c >= 2 ? HorizontalAlignment.Center : HorizontalAlignment.Left; el.TextAlignment = c >= 2 ? TextAlignment.Center : TextAlignment.Left; h.Children.Add(el); }
         H("التاريخ", 0); H("المستند", 1); H("مدين (فاتورة)", 2); H("دائن (دفعة)", 3); H("الرصيد", 4);
         stack.Children.Add(new Border
         {
@@ -234,8 +234,9 @@ public sealed class StatementsPage : PageBase
             {
                 if (el is FrameworkElement fe)
                 {
-                    fe.HorizontalAlignment = col >= 2 ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+                    fe.HorizontalAlignment = col >= 2 ? HorizontalAlignment.Center : HorizontalAlignment.Left;
                     fe.VerticalAlignment = VerticalAlignment.Center;
+                    if (el is TextBlock tbA) tbA.TextAlignment = col >= 2 ? TextAlignment.Center : TextAlignment.Left;
                 }
                 SetColumn(el, col);
                 g.Children.Add(el);
