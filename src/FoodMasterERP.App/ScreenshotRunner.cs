@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -140,14 +141,35 @@ public static class ScreenshotRunner
         TryWindowContent(root, () => new ReportWindow(services.Reports.StockValue(null, true), services.Settings),
             "report-preview", Path.Combine(outDir, $"{index:00}_report-preview.png"), w, h, written, failures);
 
-        // معاينة A5 لفاتورة حقيقية مرحّلة (لو فيه واحدة في قاعدة البيانات اللي بنشتغل عليها).
+        // معاينة A5: بنرسم صفحة الورقة نفسها من الـ paginator.
+        // FlowDocumentPageViewer مش بيترسم بره نافذة حقيقية (بيطلع شرايط)، فالرسم المباشر للصفحة هو الدليل الصحيح.
         var sample = services.Docs.List("SalesInvoice", "Posted", null, null, null, null, null, null, 1).FirstOrDefault();
         if (sample != null)
         {
             index++;
-            Step("معاينة A5");
-            TryWindowContent(root, () => new A5PreviewWindow(services, sample, services.Docs.Items(sample.Id)),
-                "a5-preview", Path.Combine(outDir, $"{index:00}_a5-preview.png"), w, h, written, failures);
+            var a5Name = $"{index:00}_a5-preview.png";
+            try
+            {
+                Step("معاينة A5");
+                var flow = PrintService.BuildA5(sample, services.Docs.Items(sample.Id), services.Settings);
+                var paginator = ((IDocumentPaginatorSource)flow).DocumentPaginator;
+                paginator.PageSize = new Size(flow.PageWidth, flow.PageHeight);
+                paginator.ComputePageCount();
+                var page = paginator.GetPage(0);
+                var pw = (int)Math.Ceiling(flow.PageWidth);
+                var ph = (int)Math.Ceiling(flow.PageHeight);
+                var a5bmp = new RenderTargetBitmap(pw, ph, 96, 96, PixelFormats.Pbgra32);
+                a5bmp.Render(page.Visual);
+                var enc = new PngBitmapEncoder();
+                enc.Frames.Add(BitmapFrame.Create(a5bmp));
+                using (var st = File.Create(Path.Combine(outDir, a5Name))) enc.Save(st);
+                EnsureContentDrawn(a5bmp, pw, ph);
+                written.Add(a5Name);
+            }
+            catch (Exception ex)
+            {
+                failures.Add("a5-preview: " + ex.GetType().Name + ": " + ex.Message);
+            }
         }
 
         var manifest = new List<string>
