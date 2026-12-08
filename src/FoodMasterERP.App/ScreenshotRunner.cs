@@ -84,6 +84,28 @@ public static class ScreenshotRunner
             }
         }
 
+        // لقطة إضافية: بند القائمة في حالة مرور الماوس، مع فحص تباين النص فعلياً من البكسلات.
+        index++;
+        try
+        {
+            shell.Navigate("dashboard");
+            shell.PreviewHover("transfer");
+            var hoverName = $"{index:00}_nav-hover.png";
+            var hoverBmp = RenderRoot(root, Path.Combine(outDir, hoverName), w, h);
+            var button = shell.NavButton("transfer");
+            if (button == null) throw new InvalidOperationException("بند القائمة غير موجود");
+            var bounds = button.TransformToAncestor(root).TransformBounds(new Rect(button.RenderSize));
+            var (minLum, maxLum) = LuminanceRange(hoverBmp, bounds, w, h);
+            if (maxLum - minLum < 90)
+                throw new InvalidOperationException($"تباين بند القائمة عند المرور ضعيف (فرق الإضاءة {maxLum - minLum})");
+            written.Add(hoverName);
+            shell.ResetNavStyles();
+        }
+        catch (Exception ex)
+        {
+            failures.Add("nav-hover: " + ex.GetType().Name + ": " + ex.Message);
+        }
+
         root.Child = null;
         index++;
         TryWindowContent(root, () => new FirstRunWindow(services), "first-run", Path.Combine(outDir, $"{index:00}_first-run.png"), w, h, written, failures);
@@ -129,7 +151,7 @@ public static class ScreenshotRunner
     /// <summary>
     /// يرسم أي عنصر داخل جذر ثابت المقاس اتجاهه LTR (والمحتوى نفسه RTL)، ثم يحفظ PNG.
     /// </summary>
-    private static void RenderRoot(Border root, string path, int w, int h)
+    private static RenderTargetBitmap RenderRoot(Border root, string path, int w, int h)
     {
         root.Measure(new Size(w, h));
         root.Arrange(new Rect(0, 0, w, h));
@@ -144,6 +166,7 @@ public static class ScreenshotRunner
         encoder.Save(stream);
         if (new FileInfo(path).Length < 3000) throw new InvalidOperationException("الصورة فارغة");
         EnsureContentDrawn(rtb, w, h);
+        return rtb;
     }
 
     /// <summary>
@@ -171,6 +194,29 @@ public static class ScreenshotRunner
         }
         if (colors.Count < 3)
             throw new InvalidOperationException("منطقة المحتوى فاضية (لا يوجد رسم)");
+    }
+
+    /// <summary>أقل وأعلى إضاءة داخل مستطيل محدد (لقياس تباين النص مع الخلفية).</summary>
+    private static (int Min, int Max) LuminanceRange(RenderTargetBitmap bmp, Rect area, int w, int h)
+    {
+        var stride = w * 4;
+        var pixels = new byte[stride * h];
+        bmp.CopyPixels(pixels, stride, 0);
+        var x0 = Math.Max(0, (int)area.X);
+        var x1 = Math.Min(w - 1, (int)(area.X + area.Width));
+        var y0 = Math.Max(0, (int)area.Y);
+        var y1 = Math.Min(h - 1, (int)(area.Y + area.Height));
+        var min = 255;
+        var max = 0;
+        for (var y = y0; y <= y1; y++)
+            for (var x = x0; x <= x1; x++)
+            {
+                var o = y * stride + x * 4;
+                var lum = (int)(0.299 * pixels[o] + 0.587 * pixels[o + 1] + 0.114 * pixels[o + 2]);
+                if (lum < min) min = lum;
+                if (lum > max) max = lum;
+            }
+        return (min, max);
     }
 
     private static void Pump()
