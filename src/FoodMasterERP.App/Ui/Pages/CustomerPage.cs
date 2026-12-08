@@ -15,7 +15,7 @@ public sealed class CustomerPage : PageBase
     public override string PageTitle => "العملاء";
 
     private readonly TextBox _search = Ui.Tb("", 340);
-    private readonly ComboBox _filter = Ui.CbRaw(new object[] { "عليهم آجل فقط", "كل العملاء" }, "عليهم آجل فقط", 180);
+    private readonly ComboBox _filter = Ui.CbRaw(new object[] { "عليهم آجل فقط", "كل العملاء" }, "عليهم آجل فقط", 210);
     private readonly StackPanel _rows = new();
     private readonly TextBlock _hint = new() { TextWrapping = TextWrapping.Wrap };
     private readonly UniformGrid _kpis = new() { Columns = 4, Margin = new Thickness(-4, 0, -4, 0) };

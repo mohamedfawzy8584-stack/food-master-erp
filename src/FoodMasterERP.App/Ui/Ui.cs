@@ -154,6 +154,11 @@ public static class Ui
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
                 };
                 b.Width = 22;
+                // قالب الزر الافتراضي بيرسم أيقونة تقويم فيها رقم "15" فوق التاريخ، فبنستبدله بعرض المحتوى بس
+                var content = new FrameworkElementFactory(typeof(ContentPresenter));
+                content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+                content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+                b.Template = new ControlTemplate(typeof(Button)) { VisualTree = content };
             }
             if (d.Template.FindName("PART_TextBox", d) is DatePickerTextBox tb)
             {

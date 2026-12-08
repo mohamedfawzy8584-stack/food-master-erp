@@ -179,6 +179,7 @@ public sealed class StatementsPage : PageBase
     private void Reload()
     {
         _rows.Children.Clear();
+        _kpis.Children.Clear();
         if (_party.SelectedItem is not Party party)
         {
             _cname.Text = "مفيش عملاء لسه";

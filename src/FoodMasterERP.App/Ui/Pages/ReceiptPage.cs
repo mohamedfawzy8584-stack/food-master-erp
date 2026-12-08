@@ -240,7 +240,7 @@ public sealed class ReceiptPage : PageBase
         totals.Children.Add(right);
         footer.Children.Add(totals);
 
-        var balanceRow = new Grid { Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
+        var balanceRow = new Grid { Margin = new Thickness(0, 8, 0, 0) };
         balanceRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         balanceRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var lbl = Ui.Muted("الرصيد بعد السند", 13);
@@ -249,7 +249,7 @@ public sealed class ReceiptPage : PageBase
         SetColumn(_balanceAfter, 1);
         balanceRow.Children.Add(lbl);
         balanceRow.Children.Add(_balanceAfter);
-        footer.Children.Add(balanceRow);
+        left.Children.Add(balanceRow);
 
         footer.Children.Add(new TextBlock
         {

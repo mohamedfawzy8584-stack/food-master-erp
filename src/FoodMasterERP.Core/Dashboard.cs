@@ -186,7 +186,8 @@ public sealed class Dashboard
                                GROUP BY DocumentDate").P("$f", DateTime.Today.AddDays(-6).ToString("yyyy-MM-dd")).P("$t", today))
         using (var r = q.ExecuteReader())
             while (r.Read()) byDay[r.S(0)] = r.L(1);
-        string[] letters = { "ح", "ن", "ث", "ر", "خ", "ج", "س" };
+        // أسماء الأيام مختصرة بكلمة مفهومة بدل حرف واحد يبان كأنه مقطوع
+        string[] letters = { "أحد", "اثن", "ثلا", "أرب", "خمي", "جمع", "سبت" };
         for (var i = 6; i >= 0; i--)
         {
             var d = DateTime.Today.AddDays(-i);

@@ -220,7 +220,7 @@ public sealed class DashboardPage : PageBase
 
             var day = new TextBlock
             {
-                Text = label, FontSize = 10.5, Foreground = isToday ? Theme.Text : Theme.Muted,
+                Text = label, FontSize = 9.5, Foreground = isToday ? Theme.Text : Theme.Muted,
                 FontFamily = Theme.Font, HorizontalAlignment = HorizontalAlignment.Center,
                 TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis,
                 TextAlignment = TextAlignment.Center,
