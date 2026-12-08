@@ -116,7 +116,7 @@ public sealed class ReceiptPage : PageBase
         _amount.FontWeight = FontWeights.Bold;
         _amount.TextAlignment = TextAlignment.Left;
         _amount.VerticalContentAlignment = VerticalAlignment.Center;
-        _amount.Text = "0.00";
+        _amount.Text = "0";
         _amount.BorderBrush = Theme.Gold;
         _amount.BorderThickness = new Thickness(1.4);
         _amount.FontFamily = Theme.Font;
@@ -347,7 +347,7 @@ public sealed class ReceiptPage : PageBase
             SetColumn(dueCell, 2);
             g.Children.Add(dueCell);
 
-            row.Amount.Text = "0.00";
+            row.Amount.Text = "0";
             row.Amount.Width = 96;
             row.Amount.FontSize = 13.5;
             row.Amount.FontWeight = FontWeights.Bold;
@@ -394,7 +394,7 @@ public sealed class ReceiptPage : PageBase
         var auto = true;
         foreach (var r in _rows)
         {
-            if (r.Amount.Text != "0.00" && r.Amount.Text.Trim().Length > 0 && Ui.ParseMoney(r.Amount.Text) != 0) { auto = false; break; }
+            if (r.Amount.Text.Trim().Length > 0 && Ui.ParseMoney(r.Amount.Text) != 0) { auto = false; break; }
         }
         if (auto)
         {
@@ -456,7 +456,7 @@ public sealed class ReceiptPage : PageBase
             Ui.Info("اتحفظ " + PageTitle + " " + (saved?.PaymentNo ?? "") + ".");
             if (print && saved != null) PrintService.PrintTable(ReceiptTable(saved, allocs), S.Settings);
 
-            _amount.Text = "0.00";
+            _amount.Text = "0";
             _notes.Text = "";
             _reference.Text = "";
             OnPartyChanged();

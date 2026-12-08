@@ -47,12 +47,12 @@ public sealed class SalePage : PageBase
     private readonly DatePicker _due = Ui.Dp(Ui.Today, 150);
     private readonly StackPanel _lineHost = new();
     private readonly TextBlock _partyHint = Ui.Muted("", 11.5);
-    private readonly TextBlock _lblGrand = Ui.T("0.00", 30, true, Theme.Gold);
-    private readonly TextBlock _lblSub = Ui.T("0.00", 12.5, true, Theme.White);
-    private readonly TextBlock _lblDisc = Ui.T("0.00", 12.5, true, Theme.White);
-    private readonly TextBlock _lblTax = Ui.T("0.00", 12.5, true, Theme.White);
+    private readonly TextBlock _lblGrand = Ui.T("0", 30, true, Theme.Gold);
+    private readonly TextBlock _lblSub = Ui.T("0", 12.5, true, Theme.White);
+    private readonly TextBlock _lblDisc = Ui.T("0", 12.5, true, Theme.White);
+    private readonly TextBlock _lblTax = Ui.T("0", 12.5, true, Theme.White);
     private readonly TextBlock _lblCount = Ui.T("0", 12.5, true, Theme.White);
-    private readonly TextBlock _lblBalance = Ui.T("0.00", 12.5, true, Theme.White);
+    private readonly TextBlock _lblBalance = Ui.T("0", 12.5, true, Theme.White);
     private readonly Button _creditBtn;
     private readonly Button _cashBtn;
     private bool _cash;
@@ -564,7 +564,7 @@ public sealed class SalePage : PageBase
         var priceBox = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         line.PriceBox = new TextBox
         {
-            Text = Money.FromMinor(line.UnitPriceMinor).ToString("0.00"), Width = 96, FontSize = 13.5,
+            Text = Money.Text(line.UnitPriceMinor), Width = 96, FontSize = 13.5,
             FontWeight = FontWeights.Bold, FontFamily = Theme.Font, BorderBrush = Theme.Line,
             Padding = new Thickness(4, 3, 4, 3), TextAlignment = TextAlignment.Left,
             VerticalContentAlignment = VerticalAlignment.Center
@@ -721,7 +721,7 @@ public sealed class SalePage : PageBase
         Documents.ComputeTotals(doc, lines);
         _lblSub.Text = Money.Text(doc.SubtotalMinor);
         _lblDisc.Text = Money.Text(doc.DiscountTotalMinor);
-        _lblTax.Text = S.Settings.TaxEnabled ? Money.Text(doc.TaxTotalMinor) : "0.00";
+        _lblTax.Text = S.Settings.TaxEnabled ? Money.Text(doc.TaxTotalMinor) : "0";
         _lblGrand.Text = Money.Text(doc.GrandTotalMinor);
 
         var cartons = _lines.Sum(l => l.Cartons);
