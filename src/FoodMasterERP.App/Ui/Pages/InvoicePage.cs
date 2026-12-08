@@ -52,14 +52,14 @@ public sealed class InvoicePage : PageBase
     {
         _type = type;
         BuildHeader();
-        var quick = Ui.Row(
-            Ui.T("باركود / كود", 12, false, Theme.Muted), _barcode,
-            Ui.Btn("إضافة", AddByBarcode, true, false, 80),
-            Ui.Btn("اختيار صنف", AddByPicker, false, false, 110),
-            Ui.Spacer(), _lblCount);
+        var quick = Ui.Strip(
+            Ui.Group(Ui.T("باركود / كود", 12, false, Theme.Muted), _barcode),
+            Ui.Group(Ui.Btn("إضافة", AddByBarcode, true, false, 80)),
+            Ui.Group(Ui.Btn("اختيار صنف", AddByPicker, false, false, 110)),
+            Ui.Group(_lblCount));
         _barcode.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) AddByBarcode(); };
 
-        var actions = Ui.Row(
+        var actions = Ui.Strip(
             Ui.Btn("حفظ كمسودة", () => Save(false), false, false, 110),
             Ui.Btn("ترحيل", () => Save(true), true, false, 90),
             Ui.Btn("طباعة A4", () => Print(false), false, false, 95),
@@ -98,7 +98,7 @@ public sealed class InvoicePage : PageBase
         bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         Grid.SetColumn(actions, 0);
         Grid.SetColumn(extra, 1);
-        bottom.Children.Add(Ui.Row(actions));
+        bottom.Children.Add(actions);
         bottom.Children.Add(new Border { Child = extra, Width = 320, HorizontalAlignment = HorizontalAlignment.Left });
 
         Children.Add(Ui.Col(
@@ -124,17 +124,18 @@ public sealed class InvoicePage : PageBase
         _payMethod.Visibility = hasPayment ? Visibility.Visible : Visibility.Collapsed;
         _supplierInv.Visibility = _type == "PurchaseInvoice" ? Visibility.Visible : Visibility.Collapsed;
 
-        _headerFields.Children.Add(Ui.Row(
-            Ui.T("رقم المستند", 12, false, Theme.Muted), _no,
-            Ui.T("التاريخ", 12, false, Theme.Muted), _date,
-            Ui.T(isTransfer ? "من مخزن" : "المخزن", 12, false, Theme.Muted), _wh));
+        _headerFields.Children.Add(Ui.Strip(
+            Ui.Group(Ui.T("رقم المستند", 12, false, Theme.Muted), _no),
+            Ui.Group(Ui.T("التاريخ", 12, false, Theme.Muted), _date),
+            Ui.Group(Ui.T(isTransfer ? "من مخزن" : "المخزن", 12, false, Theme.Muted), _wh)));
         if (hasParty)
-            _headerFields.Children.Add(Ui.Row(Ui.T(_type is "SalesInvoice" or "SalesReturn" or "Quotation" ? "العميل" : "المورد", 12, false, Theme.Muted), _party,
-                Ui.T("طريقة الدفع", 12, false, Theme.Muted), _payMethod,
-                Ui.T("فاتورة المورد", 12, false, Theme.Muted), _supplierInv));
+            _headerFields.Children.Add(Ui.Strip(
+                Ui.Group(Ui.T(_type is "SalesInvoice" or "SalesReturn" or "Quotation" ? "العميل" : "المورد", 12, false, Theme.Muted), _party),
+                Ui.Group(Ui.T("طريقة الدفع", 12, false, Theme.Muted), _payMethod),
+                Ui.Group(Ui.T("فاتورة المورد", 12, false, Theme.Muted), _supplierInv)));
         if (isTransfer)
-            _headerFields.Children.Add(Ui.Row(Ui.T("إلى مخزن", 12, false, Theme.Muted), _toWh));
-        _headerFields.Children.Add(Ui.Row(Ui.T("ملاحظات", 12, false, Theme.Muted), _notes));
+            _headerFields.Children.Add(Ui.Strip(Ui.Group(Ui.T("إلى مخزن", 12, false, Theme.Muted), _toWh)));
+        _headerFields.Children.Add(Ui.Strip(Ui.Group(Ui.T("ملاحظات", 12, false, Theme.Muted), _notes)));
     }
 
     private void OnPayMethod()

@@ -47,10 +47,10 @@ public sealed class UsersPage : PageBase
                 Ui.Btn("إعادة تعيين كلمة المرور للمحدَّد", ChangePassword)),
             _signedIn), "تسجيل الدخول", 8);
 
-        var toolbar = Ui.Row(
-            Ui.Btn("مستخدم جديد", AddUser, true),
-            Ui.Btn("تعديل الاسم والدور", EditUser),
-            Ui.Btn("تعطيل / تفعيل", ToggleActive));
+        var toolbar = Ui.Strip(
+            Ui.Group(Ui.Btn("مستخدم جديد", AddUser, true)),
+            Ui.Group(Ui.Btn("تعديل الاسم والدور", EditUser)),
+            Ui.Group(Ui.Btn("تعطيل / تفعيل", ToggleActive)));
 
         Children.Add(Ui.Scroll(Ui.Col(
             Ui.PageHeader(PageTitle, "إضافة مستخدمين وتحديد الأدوار وكلمات المرور"),

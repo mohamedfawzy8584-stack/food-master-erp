@@ -15,15 +15,15 @@ public sealed class CashPage : PageBase
 
     public CashPage(AppServices s, ShellView shell) : base(s, shell)
     {
-        var accActions = Ui.Row(
-            Ui.Btn("خزينة / بنك جديد", AddAccount, true),
-            Ui.Btn("تعديل", EditAccount));
-        var expActions = Ui.Row(
-            Ui.Btn("مصروف جديد", AddExpense, true),
-            Ui.Btn("حذف", DeleteExpense, false, true),
-            Ui.Btn("تصنيف جديد", AddCategory),
-            Ui.T("من", 12, false, Theme.Muted), _from, Ui.T("إلى", 12, false, Theme.Muted), _to,
-            Ui.Btn("عرض", Reload, false, false, 70));
+        var accActions = Ui.Strip(
+            Ui.Group(Ui.Btn("خزينة / بنك جديد", AddAccount, true)),
+            Ui.Group(Ui.Btn("تعديل", EditAccount)));
+        var expActions = Ui.Strip(
+            Ui.Group(Ui.Btn("مصروف جديد", AddExpense, true)),
+            Ui.Group(Ui.Btn("حذف", DeleteExpense, false, true)),
+            Ui.Group(Ui.Btn("تصنيف جديد", AddCategory)),
+            Ui.Group(Ui.T("من", 12, false, Theme.Muted), _from, Ui.T("إلى", 12, false, Theme.Muted), _to),
+            Ui.Group(Ui.Btn("عرض", Reload, false, false, 70)));
         Children.Add(Ui.Scroll(Ui.Col(
             Ui.PageHeader(PageTitle, "أرصدة الخزائن = الرصيد الافتتاحي + المقبوضات − المدفوعات − المصروفات"),
             Ui.Card(Ui.Col(accActions, _accountsHost), "الخزائن والبنوك", 8),

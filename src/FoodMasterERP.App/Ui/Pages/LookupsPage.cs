@@ -53,7 +53,7 @@ public sealed class LookupsPage : PageBase
             Reload();
         }, false, true);
         Reload();
-        return Ui.Col(Ui.Row(add, edit, del), Ui.Card(host, "التصنيفات", 0));
+        return Ui.Col(Ui.Strip(add, edit, del), Ui.Card(host, "التصنيفات", 0));
     }
 
     private UIElement BuildUnits()
@@ -80,7 +80,7 @@ public sealed class LookupsPage : PageBase
             Reload();
         }, false, true);
         Reload();
-        return Ui.Col(Ui.Row(add, del), Ui.Card(host, "وحدات القياس", 0));
+        return Ui.Col(Ui.Strip(add, del), Ui.Card(host, "وحدات القياس", 0));
     }
 
     private UIElement BuildWarehouses()
@@ -104,7 +104,7 @@ public sealed class LookupsPage : PageBase
             if (Edit(w)) Reload();
         });
         Reload();
-        return Ui.Col(Ui.Row(add, edit), Ui.Card(host, "المخازن", 0));
+        return Ui.Col(Ui.Strip(add, edit), Ui.Card(host, "المخازن", 0));
     }
 
     private bool Edit(Warehouse w)

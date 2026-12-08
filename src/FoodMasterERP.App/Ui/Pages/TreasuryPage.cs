@@ -17,7 +17,7 @@ public sealed class TreasuryPage : PageBase
 
     public TreasuryPage(AppServices s, ShellView shell) : base(s, shell)
     {
-        var filters = Ui.Row(
+        var filters = Ui.Strip(
             Ui.Group(Ui.T("النوع", 12, false, Theme.Muted), _dir),
             Ui.Group(Ui.T("من", 12, false, Theme.Muted), _from, Ui.T("إلى", 12, false, Theme.Muted), _to),
             Ui.Group(Ui.T("بحث", 12, false, Theme.Muted), _search),

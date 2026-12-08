@@ -12,9 +12,10 @@ public sealed class AuditPage : PageBase
 
     public AuditPage(AppServices s, ShellView shell) : base(s, shell)
     {
-        var bar = Ui.Row(Ui.T("بحث", 12, false, Theme.Muted), _search,
-            Ui.Btn("عرض", Reload, true, false, 70),
-            Ui.Btn("تصدير / طباعة", () => new ReportWindow(S.Reports.AuditReport(1000, _search.Text), S.Settings).ShowDialog()));
+        var bar = Ui.Strip(
+            Ui.Group(Ui.T("بحث", 12, false, Theme.Muted), _search),
+            Ui.Group(Ui.Btn("عرض", Reload, true, false, 70)),
+            Ui.Group(Ui.Btn("تصدير / طباعة", () => new ReportWindow(S.Reports.AuditReport(1000, _search.Text), S.Settings).ShowDialog())));
         Children.Add(Ui.Col(Ui.PageHeader(PageTitle, "كل إضافة وتعديل وترحيل وإلغاء واستعادة مسجّل بالتاريخ والسبب", bar),
             Ui.Card(_host, "الحركات", 0)));
         Reload();

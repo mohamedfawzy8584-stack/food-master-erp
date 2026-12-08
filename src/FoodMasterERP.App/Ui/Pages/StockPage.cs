@@ -22,7 +22,7 @@ public sealed class StockPage : PageBase
         foreach (var w in whItems) _wh.Items.Add(w);
         _wh.SelectedIndex = 0;
 
-        var filters = Ui.Row(
+        var filters = Ui.Strip(
             Ui.Group(Ui.T("المخزن", 12, false, Theme.Muted), _wh),
             Ui.Group(Ui.T("بحث", 12, false, Theme.Muted), _search),
             Ui.Group(_byLot),
@@ -90,9 +90,11 @@ public sealed class ItemCardPage : PageBase
         foreach (var w in whItems) _wh.Items.Add(w);
         _wh.SelectedIndex = 0;
 
-        var filters = Ui.Row(Ui.T("الصنف", 12, false, Theme.Muted), _product,
-            Ui.T("من", 12, false, Theme.Muted), _from, Ui.T("إلى", 12, false, Theme.Muted), _to,
-            _wh, Ui.Btn("عرض", Reload, true, false, 70));
+        var filters = Ui.Strip(
+            Ui.Group(Ui.T("الصنف", 12, false, Theme.Muted), _product),
+            Ui.Group(Ui.T("من", 12, false, Theme.Muted), _from, Ui.T("إلى", 12, false, Theme.Muted), _to),
+            Ui.Group(_wh),
+            Ui.Group(Ui.Btn("عرض", Reload, true, false, 70)));
         var actions = Ui.Row(
             Ui.Btn("تصدير Excel", Export),
             Ui.Btn("PDF", Pdf),

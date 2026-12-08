@@ -352,6 +352,20 @@ public static class Ui
         return sp;
     }
 
+    // صف أدوات بيلتف: كل مجموعة بتتنقل كلها لسطر جديد والسطور بتفضل ملزوقة على اليمين
+    public static WrapPanel Strip(params UIElement[] parts)
+    {
+        var w = new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            FlowDirection = FlowDirection.RightToLeft,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        foreach (var part in parts) if (part != null) w.Children.Add(part);
+        return w;
+    }
+
     public static Border PageHeader(string title, string? subtitle = null, UIElement? actions = null)
     {
         var stack = new StackPanel();
@@ -375,19 +389,9 @@ public static class Ui
             };
             // سقف عرض الفلاتر = عرض الهيدر ناقص الحد الأدنى للعنوان، بيتحدث مع تغيّر حجم الشاشة
             grid.SizeChanged += (_, e) => wrap.MaxWidth = Math.Max(240, e.NewSize.Width - 272);
-            if (ReferenceEquals(wrap, actions)) { }
-            else if (actions is System.Windows.Controls.StackPanel sp && sp.Orientation == Orientation.Horizontal)
-            {
-                // فلتر الشاشات جاي كـStackPanel أفقي. لو دخل كطفل واحد جوه الـWrapPanel عمره ما بيلتف،
-                // فبننقل عناصره واحد واحد. (ده جذر تقصيص صف الفلاتر على 1024)
-                while (sp.Children.Count > 0)
-                {
-                    var c = sp.Children[0];
-                    sp.Children.RemoveAt(0);
-                    wrap.Children.Add(c);
-                }
-            }
-            else wrap.Children.Add(actions);
+            // صف الأدوات لازم يدخل كـUi.Strip عناصره مجموعات كاملة.
+            // نقل أطفال StackPanel واحد واحد كان بيفصل العنوان عن كنتروله، فاتشال خالص.
+            if (!ReferenceEquals(wrap, actions)) wrap.Children.Add(actions);
             // عمود الفلاتر لو أخد عرضه الكامل مش بيلتف، بيمتد بره الشاشة ويتقص (زر بحث كان بيتقص على 1024)
             grid.SizeChanged += (_, e) => wrap.MaxWidth = Math.Max(180, e.NewSize.Width - 268);
             System.Windows.Controls.Grid.SetColumn(wrap, 1);

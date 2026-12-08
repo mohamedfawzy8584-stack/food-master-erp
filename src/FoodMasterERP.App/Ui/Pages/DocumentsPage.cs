@@ -27,7 +27,7 @@ public sealed class DocumentsPage : PageBase
     {
         _type = type;
         if (type != null) _typeCombo.Visibility = Visibility.Collapsed;
-        var filters = Ui.Row(
+        var filters = Ui.Strip(
             Ui.Group(Ui.T("من", 12, false, Theme.Muted), _from, Ui.T("إلى", 12, false, Theme.Muted), _to),
             Ui.Group(_status),
             Ui.Group(_typeCombo),

@@ -23,9 +23,11 @@ public sealed class ReportsPage : PageBase
         LoadParties();
 
         var filters = Ui.Card(Ui.Col(
-            Ui.Row(Ui.T("من", 12, false, Theme.Muted), _from, Ui.T("إلى", 12, false, Theme.Muted), _to),
-            Ui.Row(Ui.T("المخزن", 12, false, Theme.Muted), _wh, Ui.T("نوع الطرف", 12, false, Theme.Muted), _kind,
-                Ui.T("الطرف", 12, false, Theme.Muted), _party),
+            Ui.Strip(
+                Ui.Group(Ui.T("من", 12, false, Theme.Muted), _from, Ui.T("إلى", 12, false, Theme.Muted), _to),
+                Ui.Group(Ui.T("المخزن", 12, false, Theme.Muted), _wh),
+                Ui.Group(Ui.T("نوع الطرف", 12, false, Theme.Muted), _kind),
+                Ui.Group(Ui.T("الطرف", 12, false, Theme.Muted), _party)),
             Ui.Muted("كل تقرير يُفتح في نافذة معاينة مع أزرار PDF وExcel والطباعة.")), "معايير التقرير");
 
         var sales = new WrapPanel();

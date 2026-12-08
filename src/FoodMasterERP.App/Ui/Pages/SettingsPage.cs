@@ -45,7 +45,7 @@ public sealed class SettingsPage : PageBase
             Ui.Row(_taxEnabled, _allowNegative),
             Ui.Row(Ui.Btn("حفظ الإعدادات", SaveSettings, true))), "بيانات الشركة والإعدادات");
 
-        var backupButtons = Ui.Row(
+        var backupButtons = Ui.Strip(
             Ui.Btn("نسخة احتياطية الآن", () => { S.Backup.CreateBackup(); ReloadBackups(); Ui.Info("تم إنشاء النسخة الاحتياطية."); }, true),
             Ui.Btn("استعادة من ملف", Restore),
             Ui.Btn("فتح مجلد النسخ", () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(S.Backup.DefaultBackupFolder) { UseShellExecute = true })),
@@ -117,13 +117,13 @@ public sealed class SettingsPage : PageBase
             var nextBox = Ui.Tb(next.ToString(), 80);
             var padBox = Ui.Tb(pad.ToString(), 60);
             var t = type;
-            panel.Children.Add(Ui.Row(
+            panel.Children.Add(Ui.Strip(Ui.Group(
                 Ui.T(SeqName(type), 12, false, Theme.Muted), prefixBox, nextBox, padBox,
                 Ui.Btn("حفظ", () =>
                 {
                     S.Md.SaveSequence(t, prefixBox.Text, (long)Ui.ParseDec(nextBox.Text, 1), (int)Ui.ParseDec(padBox.Text, 5));
                     Ui.Info("تم الحفظ.");
-                }, false, false, 70)));
+                }, false, false, 70))));
         }
         _seqHost.Content = panel;
     }

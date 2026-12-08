@@ -44,7 +44,7 @@ public sealed class StatementsPage : PageBase
             FontSize = 13.5, Foreground = Theme.Muted, FontFamily = Theme.Font, Margin = new Thickness(0, 5, 0, 10)
         });
 
-        var picker = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+        var picker = Ui.Strip();
         _party.Height = 36;
         _party.FontSize = 13.5;
         _party.Width = 260;
@@ -53,12 +53,9 @@ public sealed class StatementsPage : PageBase
         _to.Width = 130;
         _from.SelectedDateChanged += (_, _) => Reload();
         _to.SelectedDateChanged += (_, _) => Reload();
-        picker.Children.Add(Ui.T("العميل", 12.5, false, Theme.Muted));
-        picker.Children.Add(_party);
-        picker.Children.Add(Ui.T("من", 12.5, false, Theme.Muted));
-        picker.Children.Add(_from);
-        picker.Children.Add(Ui.T("إلى", 12.5, false, Theme.Muted));
-        picker.Children.Add(_to);
+        picker.Children.Add(Ui.Group(Ui.T("العميل", 12.5, false, Theme.Muted), _party));
+        picker.Children.Add(Ui.Group(Ui.T("من", 12.5, false, Theme.Muted), _from, Ui.T("إلى", 12.5, false, Theme.Muted), _to));
+        picker.Margin = new Thickness(0, 0, 0, 10);
         head.Children.Add(picker);
         SetRow(head, 0);
         Children.Add(head);
