@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using FoodMasterERP.App.Ui;
+using FoodMasterERP.App.Ui.Pages;
 using FoodMasterERP.Core;
 
 namespace FoodMasterERP.App;
@@ -90,6 +91,13 @@ public static class Program
                 app.MainWindow = a5;
                 app.Run(a5);
                 return 0;
+            }
+
+            // أدلة كشف الحساب: نبدأ بأول عميل عنده رصيد عشان الشاشة تطلع مليانة مش فاضية
+            if (evidenceKey == "statements")
+            {
+                var firstCustomer = services.Md.Parties("Customer", null, true).FirstOrDefault();
+                if (firstCustomer != null) StatementsPage.PendingPartyId = firstCustomer.Id;
             }
 
             if (evidenceKey == null && (!services.Md.Warehouses().Any() || string.IsNullOrWhiteSpace(services.Settings.CompanyName)))

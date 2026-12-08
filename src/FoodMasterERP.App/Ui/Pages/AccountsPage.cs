@@ -122,8 +122,11 @@ public sealed class AccountsPage : PageBase
         var week = suppliers.Where(x => !string.IsNullOrWhiteSpace(x.NearestDue) && ParseDate(x.NearestDue) <= DateTime.Today.AddDays(7)).Sum(x => x.BalanceMinor);
 
         _kpis.Children.Clear();
-        _kpis.Children.Add(Kpi("العملاء مديونين ليّا", Money.Text(custTotal),
-            Ui.Count(customers.Count, "عميل واحد", "عميلين", "عميل") + " · " + Money.Text(late) + " متأخر", Theme.Navy));
+        // نفس تقسيمة شاشة العملاء: الفواتير بأعمارها + الرصيد الافتتاحي = إجمالي اللي ليّا
+        var custOpen = custTotal - customers.Sum(x => x.Bucket0Minor + x.Bucket31To90Minor + x.Bucket3Minor);
+        var custSub = Ui.Count(customers.Count, "عميل واحد", "عميلين", "عميل") + " · " + Money.Text(late) + " متأخر"
+                      + (custOpen == 0 ? "" : " · " + Money.Text(custOpen) + " رصيد افتتاحي");
+        _kpis.Children.Add(Kpi("العملاء مديونين ليّا", Money.Text(custTotal), custSub, Theme.Navy));
         _kpis.Children.Add(Kpi("أنا مدين للموردين", Money.Text(supTotal),
             Ui.Count(suppliers.Count, "مورد واحد", "موردين", "مورد") + " · " + Money.Text(week) + " مستحق هذا الأسبوع", Theme.Red));
         _kpis.Children.Add(Kpi("الخزنة", Money.Text(cashTotal + bankTotal),

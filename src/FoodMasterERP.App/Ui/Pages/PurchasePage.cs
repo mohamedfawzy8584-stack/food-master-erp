@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using FoodMasterERP.Core;
@@ -36,7 +37,9 @@ public sealed class PurchasePage : PageBase
     private readonly ComboBox _supplier = Ui.CbRaw(Array.Empty<object>(), null, 0, "Name");
     private readonly ComboBox _wh = Ui.CbRaw(Array.Empty<object>(), null, 0, "Name");
     private readonly ComboBox _cash = Ui.CbRaw(Array.Empty<object>(), null, 0, "Name");
-    private readonly ComboBox _payMode = Ui.CbRaw(new object[] { "آجل بالكامل — يتضاف على حساب المورد", "نقدي من الخزنة" }, null, 0);
+    private string _payMode = "آجل";
+    private Button? _segCredit;
+    private Button? _segCash;
     private readonly TextBox _supplierInv = Ui.Tb("", 200);
     private readonly TextBox _notes = Ui.Tb("", 300);
     private readonly TextBox _barcode = Ui.Tb("", 170);
@@ -76,7 +79,6 @@ public sealed class PurchasePage : PageBase
 
         _supplier.SelectionChanged += (_, _) => OnSupplierChanged();
         _wh.SelectionChanged += (_, _) => RefreshOnHand();
-        _payMode.SelectionChanged += (_, _) => { UpdateCashVisibility(); Recalc(); };
 
         LoadLookups();
     }
@@ -107,10 +109,6 @@ public sealed class PurchasePage : PageBase
         SetColumn(f1, 0); SetColumn(f2, 1); SetColumn(f3, 2);
         grid.Children.Add(f1); grid.Children.Add(f2); grid.Children.Add(f3);
 
-        _payMode.Width = double.NaN;
-        _payMode.HorizontalAlignment = HorizontalAlignment.Stretch;
-        _payMode.Height = 40;
-        _payMode.FontSize = 13.5;
         _cash.Width = 200;
         _cash.Height = 40;
         _cash.FontSize = 13.5;
@@ -122,7 +120,7 @@ public sealed class PurchasePage : PageBase
             Text = "الدفع للمورد", FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Theme.Text,
             FontFamily = Theme.Font, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0)
         });
-        payRow.Children.Add(_payMode);
+        payRow.Children.Add(BuildPayMode());
         payRow.Children.Add(_cash);
 
         var inner = new StackPanel();
@@ -313,14 +311,62 @@ public sealed class PurchasePage : PageBase
         foreach (var p in S.Md.Parties("Supplier", null, true)) _supplier.Items.Add(p);
         if (_supplier.Items.Count > 0) _supplier.SelectedIndex = 0;
 
-        _payMode.SelectedIndex = 0;
+        SetPayMode("آجل", false);
         UpdateCashVisibility();
         OnSupplierChanged();
         RefreshLines();
     }
 
     private void UpdateCashVisibility()
-        => _cash.Visibility = _payMode.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
+        => _cash.Visibility = IsCash ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>نفس شكل اختيار طريقة الدفع في سند القبض: زرّين جانب بعض بدل قائمة منسدلة.</summary>
+    private UIElement BuildPayMode()
+    {
+        _segCredit = Seg("آجل — يتضاف على حساب المورد", () => SetPayMode("آجل"));
+        _segCash = Seg("نقدي من الخزنة", () => SetPayMode("نقدي"));
+        var row = new UniformGrid { Rows = 1 };
+        row.Children.Add(_segCredit);
+        row.Children.Add(_segCash);
+        UpdateSegments();
+        return new Border
+        {
+            Background = Theme.B(0xF2, 0xF4, 0xF7), BorderBrush = Theme.Line, BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10), Padding = new Thickness(4), MinWidth = 420, Child = row
+        };
+    }
+
+    private static Button Seg(string text, Action click)
+    {
+        var b = new Button
+        {
+            Content = text, FontFamily = Theme.Font, FontSize = 13, BorderThickness = new Thickness(0),
+            Cursor = Cursors.Hand, Background = Brushes.Transparent, Foreground = Theme.Muted,
+            Height = 32, Padding = new Thickness(12, 0, 12, 0)
+        };
+        b.Click += (_, _) => click();
+        return b;
+    }
+
+    private void SetPayMode(string mode, bool recalc = true)
+    {
+        _payMode = mode;
+        UpdateSegments();
+        UpdateCashVisibility();
+        if (recalc) Recalc();
+    }
+
+    private void UpdateSegments()
+    {
+        foreach (var (btn, name) in new[] { (_segCredit, "آجل"), (_segCash, "نقدي") })
+        {
+            if (btn == null) continue;
+            var on = name == _payMode;
+            btn.Background = on ? Theme.Navy : Brushes.Transparent;
+            btn.Foreground = on ? Theme.White : Theme.Muted;
+            btn.FontWeight = on ? FontWeights.Bold : FontWeights.Normal;
+        }
+    }
 
     private void OnSupplierChanged()
     {
@@ -509,7 +555,7 @@ public sealed class PurchasePage : PageBase
         Recalc();
     }
 
-    private bool IsCash => _payMode.SelectedIndex == 1;
+    private bool IsCash => _payMode == "نقدي";
 
     private void Recalc()
     {

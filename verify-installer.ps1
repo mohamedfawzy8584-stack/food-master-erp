@@ -17,6 +17,7 @@ public class FMNative {
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr hdcBlt, uint nFlags);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out FMRECT lpRect);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
   [DllImport("shell32.dll", CharSet=CharSet.Auto)] public static extern IntPtr SHGetFileInfo(string pszPath, uint dwFileAttributes, ref FMSHFILEINFO psfi, uint cbFileInfo, uint uFlags);
   [StructLayout(LayoutKind.Sequential)] public struct FMRECT { public int Left; public int Top; public int Right; public int Bottom; }
   [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Auto)] public struct FMSHFILEINFO {
@@ -247,24 +248,26 @@ if (Test-Path $desktopLnk) {
 }
 
 # إثبات من طرف تاني: نفس الشاشة في نافذة حقيقية على سطح المكتب، مش في هارنس الرسم بس.
-$realShot = Join-Path $OutDir '05_products_real_window.png'
-$realOk = $false
-$fixtureDb = Join-Path (Get-Location) 'tests\FoodMasterERP.Tests\Fixtures\v1_0_95.db'
-if ((Test-Path $fixtureDb) -and (Test-Path $exePath)) {
+function Capture-RealWindow([string]$screenKey, [string]$outPath) {
   $backupDb = $dbPath + '.orig'
+  $ok = $false
   try {
     if (Test-Path $dbPath) { Copy-Item $dbPath $backupDb -Force }
     Copy-Item $fixtureDb $dbPath -Force
-    $realApp = Start-Process -FilePath $exePath -ArgumentList '--open','products' -PassThru
-    $realProc = $null
+    $proc = Start-Process -FilePath $exePath -ArgumentList '--open',$screenKey -PassThru
+    $p = $null
     for ($i = 0; $i -lt 40; $i++) {
       Start-Sleep -Milliseconds 750
-      $realProc = Get-Process -Id $realApp.Id -ErrorAction SilentlyContinue
-      if ($realProc -and $realProc.MainWindowHandle -ne [IntPtr]::Zero) { break }
+      $p = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+      if ($p -and $p.MainWindowHandle -ne [IntPtr]::Zero) { break }
     }
-    if ($realProc -and $realProc.MainWindowHandle -ne [IntPtr]::Zero) {
+    if ($p -and $p.MainWindowHandle -ne [IntPtr]::Zero) {
       Start-Sleep -Seconds 2
-      $realOk = Save-Window $realProc.MainWindowHandle $realShot
+      # النافذة تتظبط على مساحة الشاشة كلها عشان تتصور كاملة مش مقطوعة من اليمين
+      $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+      [void][FMNative]::SetWindowPos($p.MainWindowHandle, [IntPtr]::Zero, $wa.Left, $wa.Top, $wa.Width, $wa.Height, 0x0040)
+      Start-Sleep -Milliseconds 900
+      $ok = Save-Window $p.MainWindowHandle $outPath
     }
   } catch { Write-Host ("real-window error: " + $_) }
   finally {
@@ -272,8 +275,19 @@ if ((Test-Path $fixtureDb) -and (Test-Path $exePath)) {
     Start-Sleep -Seconds 2
     if (Test-Path $backupDb) { Copy-Item $backupDb $dbPath -Force; Remove-Item $backupDb -Force -ErrorAction SilentlyContinue }
   }
+  return $ok
 }
+
+$realShot = Join-Path $OutDir '05_products_real_window.png'
+$realOk = $false
+$fixtureDb = Join-Path (Get-Location) 'tests\FoodMasterERP.Tests\Fixtures\v1_0_95.db'
+if ((Test-Path $fixtureDb) -and (Test-Path $exePath)) { $realOk = Capture-RealWindow 'products' $realShot }
 Check 'real-window-products' ($realOk -and (Test-Path $realShot)) $realShot
+
+$stmtShot = Join-Path $OutDir '06_statements_real_window.png'
+$stmtOk = $false
+if ((Test-Path $fixtureDb) -and (Test-Path $exePath)) { $stmtOk = Capture-RealWindow 'statements' $stmtShot }
+Check 'real-window-statements' ($stmtOk -and (Test-Path $stmtShot)) $stmtShot
 
 
 $unins = Join-Path $appDir 'unins000.exe'

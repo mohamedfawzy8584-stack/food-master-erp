@@ -212,14 +212,22 @@ public sealed class CustomerPage : PageBase
         var n1 = debtors.Count(x => x.Bucket31To90Minor > 0);
         var n2 = debtors.Count(x => x.Bucket3Minor > 0);
 
+        // الرصيد الافتتاحي = رصيد الحساب ناقص اللي متوزّع على أعمار الفواتير، عشان الخمس كروت تجمع للرقم الكبير
+        var opening = total - (b0 + b1 + b2);
+        var sumParts = new List<string> { Money.Text(b0), Money.Text(b1), Money.Text(b2) };
+        if (opening != 0) sumParts.Add(Money.Text(opening));
         _kpis.Children.Add(Kpi("إجمالي اللي ليّا", Money.Text(total),
-            Money.Text(b0) + " + " + Money.Text(b1) + " + " + Money.Text(b2) + " · " + Ui.Count(debtors.Count, "عميل واحد", "عميلين", "عميل"), Theme.Navy));
+            string.Join(" + ", sumParts) + " · " + Ui.Count(debtors.Count, "عميل واحد", "عميلين", "عميل"), Theme.Navy));
         _kpis.Children.Add(Kpi("متأخر 31 – 90 يوم", Money.Text(b1),
             n1 == 0 ? "مفيش حد في المدى ده" : Ui.Count(n1, "عميل واحد محتاج متابعة", "عميلين محتاجين متابعة", "عملاء محتاجين متابعة"), Theme.Red));
         _kpis.Children.Add(Kpi("0 – 30 يوم", Money.Text(b0),
             n0 == 0 ? "مفيش آجل جديد" : Ui.Count(n0, "عميل واحد لسه في الميعاد", "عميلين لسه في الميعاد", "عميل لسه في الميعاد"), Theme.Green));
         _kpis.Children.Add(Kpi("+ 90 يوم", Money.Text(b2),
             n2 == 0 ? "مفيش حساب راكد" : Ui.Count(n2, "عميل واحد راكد", "عميلين راكدين", "عملاء راكدين"), Theme.B(0x8A, 0x6A, 0x2F)));
+        if (opening != 0)
+            _kpis.Children.Add(Kpi("رصيد افتتاحي", Money.Text(opening), "من غير تاريخ استحقاق", Theme.B(0x5A, 0x6B, 0x7F)));
+        // الكروت تفضل في صف واحد مهما زاد عددها
+        _kpis.Columns = Math.Max(4, _kpis.Children.Count);
     }
 
     private static Border Kpi(string label, string value, string sub, Brush color)
