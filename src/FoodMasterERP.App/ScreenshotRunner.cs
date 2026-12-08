@@ -22,7 +22,7 @@ public static class ScreenshotRunner
         "purchase-new", "purchase-list", "purchase-orders", "purchase-returns",
         "transfer", "adjust", "stock", "itemcard", "products", "lookups",
         "customers", "suppliers", "treasury", "cash", "statements",
-        "reports", "settings", "audit"
+        "reports", "settings", "users", "audit"
     };
 
     private static readonly Dictionary<string, string> PageNames = new()
@@ -34,7 +34,7 @@ public static class ScreenshotRunner
         ["itemcard"] = "كارت صنف", ["products"] = "الأصناف", ["lookups"] = "البيانات الأساسية",
         ["customers"] = "العملاء", ["suppliers"] = "الموردون", ["treasury"] = "الخزينة والبنوك",
         ["cash"] = "المقبوضات والمدفوعات", ["statements"] = "كشوف الحسابات", ["reports"] = "التقارير",
-        ["settings"] = "الإعدادات والنسخ الاحتياطي", ["audit"] = "سجل التدقيق"
+        ["settings"] = "الإعدادات والنسخ الاحتياطي", ["users"] = "المستخدمون والصلاحيات", ["audit"] = "سجل التدقيق"
     };
 
     public static int Run(string outDir, string sizeSpec)
