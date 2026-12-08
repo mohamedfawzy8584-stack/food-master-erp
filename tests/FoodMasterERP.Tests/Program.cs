@@ -396,7 +396,9 @@ if (File.Exists(fixture))
     pr1001.LoadCartons = 10;
     oldMd.SaveProduct(pr1001, oldMd.ProductUnits(pr1001.Id));
     Check("حفظ الحمولة على صنف مرحّل", oldMd.GetProduct(pr1001.Id)!.LoadCartons == 10);
-    File.Delete(migratedPath);
+    // على ويندوز الملف مقفول طالما الاتصال في الـ pool، فبنقفل الاتصالات الأول.
+    try { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); File.Delete(migratedPath); }
+    catch { /* ملف مؤقت: مش مشكلة لو فضل */ }
 }
 
 Check("إعداد البيع بالوحدة الأساسية اتحفظ", md.Settings().SellLooseAllowed);
