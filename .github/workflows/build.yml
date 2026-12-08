@@ -25,7 +25,7 @@ jobs:
 
       - name: Build the application icon (.ico)
         run: |
-          & .\.github\scripts\make-icon.ps1 -OutPath "src\FoodMasterERP.App\app.ico"
+          & .\make-icon.ps1 -OutPath "src\FoodMasterERP.App\app.ico"
           Copy-Item "src\FoodMasterERP.App\app.ico" "installer\app.ico" -Force
           if (!(Test-Path "src\FoodMasterERP.App\app.ico")) { throw "لم يتم توليد أيقونة البرنامج" }
 
@@ -63,7 +63,7 @@ jobs:
         run: |
           $setup = Get-ChildItem dist -Filter "FOOD_MASTER_ERP_setup_*.exe" | Select-Object -First 1
           if (!$setup) { throw "ملف التثبيت غير موجود في مجلد dist" }
-          & .\.github\scripts\verify-installer.ps1 -SetupPath $setup.FullName -OutDir "installer-evidence"
+          & .\verify-installer.ps1 -SetupPath $setup.FullName -OutDir "installer-evidence"
           if ($LASTEXITCODE -ne 0) { throw "فشل فحص التثبيت - راجع installer-evidence\installer-verify.json" }
 
       - name: Screenshots 1280x800 (real XAML render)
