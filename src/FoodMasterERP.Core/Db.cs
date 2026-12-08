@@ -20,6 +20,12 @@ public sealed class Db
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
     }
 
+    /// <summary>يقفل كل الاتصالات المخزّنة في الـ pool، عشان ملف قاعدة البيانات يتحرر على ويندوز.</summary>
+    public static void ReleasePools()
+    {
+        try { SqliteConnection.ClearAllPools(); } catch { }
+    }
+
     public SqliteConnection Open()
     {
         var cs = new SqliteConnectionStringBuilder { DataSource = DbPath, ForeignKeys = true, Pooling = true }.ToString();

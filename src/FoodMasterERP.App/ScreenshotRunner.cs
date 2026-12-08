@@ -42,11 +42,11 @@ public static class ScreenshotRunner
         var (w, h) = ParseSize(sizeSpec);
         Directory.CreateDirectory(outDir);
 
-        var tempRoot = Path.Combine(Path.GetTempPath(), "fm-screenshots-db");
+        // مجلد مؤقت فريد لكل تشغيل: قاعدة التشغيل السابق بتفضل مفتوحة في الـ pool،
+        // ومحاولة حذف ملف مفتوح على ويندوز بترمي استثناء وبتوقف الرسم كله.
+        var tempRoot = Path.Combine(Path.GetTempPath(), "fm-screenshots-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempRoot);
         var dbPath = Path.Combine(tempRoot, "screenshots.db");
-        foreach (var suffix in new[] { "", "-wal", "-shm" })
-            if (File.Exists(dbPath + suffix)) File.Delete(dbPath + suffix);
         // لو اتبعتت قاعدة بيانات (نسخة من قاعدة إصدار قديم) بنشتغل عليها، عشان الشاشات تترسم وفيها بيانات حقيقية.
         var usedSource = !string.IsNullOrWhiteSpace(sourceDb) && File.Exists(sourceDb);
         if (usedSource) File.Copy(sourceDb!, dbPath, true);
@@ -55,6 +55,23 @@ public static class ScreenshotRunner
         db.Initialize();
         var services = new AppServices(db);
         services.Users.EnsureAdmin(); // نفس اللي بيحصل عند بدء التشغيل الحقيقي: حساب مدير افتراضي واحد
+
+        var progressPath = Path.Combine(outDir, "progress.txt");
+        var currentStep = "بداية الرسم";
+        var lastTick = Environment.TickCount64;
+        using var watchdog = new System.Threading.Timer(_ =>
+        {
+            if (Environment.TickCount64 - Interlocked.Read(ref lastTick) < 90000) return;
+            try { File.WriteAllText(Path.Combine(outDir, "hang.txt"), currentStep); } catch { }
+            Environment.Exit(9);
+        }, null, 15000, 5000);
+
+        void Step(string what)
+        {
+            currentStep = what;
+            Interlocked.Exchange(ref lastTick, Environment.TickCount64);
+            try { File.WriteAllText(progressPath, what); } catch { }
+        }
 
         var failures = new List<string>();
         var written = new List<string>();
@@ -76,6 +93,7 @@ public static class ScreenshotRunner
             var name = $"{index:00}_{key}.png";
             try
             {
+                Step("شاشة " + key);
                 shell.Navigate(key);
                 var page = shell.CurrentPage ?? throw new InvalidOperationException("لم تُعرض أي شاشة");
                 if (page.Children.Count == 0) throw new InvalidOperationException("الشاشة لا تحتوي أي عناصر");
@@ -92,6 +110,7 @@ public static class ScreenshotRunner
         index++;
         try
         {
+            Step("قائمة الماوس");
             shell.Navigate("dashboard");
             shell.PreviewHover("transfer");
             var hoverName = $"{index:00}_nav-hover.png";
@@ -112,8 +131,10 @@ public static class ScreenshotRunner
 
         root.Child = null;
         index++;
+        Step("شاشة أول تشغيل");
         TryWindowContent(root, () => new FirstRunWindow(services), "first-run", Path.Combine(outDir, $"{index:00}_first-run.png"), w, h, written, failures);
         index++;
+        Step("معاينة تقرير");
         TryWindowContent(root, () => new ReportWindow(services.Reports.StockValue(null, true), services.Settings),
             "report-preview", Path.Combine(outDir, $"{index:00}_report-preview.png"), w, h, written, failures);
 
@@ -122,6 +143,7 @@ public static class ScreenshotRunner
         if (sample != null)
         {
             index++;
+            Step("معاينة A5");
             TryWindowContent(root, () => new A5PreviewWindow(services, sample, services.Docs.Items(sample.Id)),
                 "a5-preview", Path.Combine(outDir, $"{index:00}_a5-preview.png"), w, h, written, failures);
         }
@@ -141,6 +163,10 @@ public static class ScreenshotRunner
         foreach (var f in failures) manifest.Add("FAIL " + f);
         File.WriteAllLines(Path.Combine(outDir, "manifest.txt"), manifest);
         foreach (var line in manifest) Console.WriteLine(line);
+        Step("تم");
+        try { File.Delete(progressPath); } catch { }
+        Db.ReleasePools();
+        try { Directory.Delete(tempRoot, true); } catch { }
         return failures.Count == 0 ? 0 : 2;
     }
 

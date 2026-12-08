@@ -23,6 +23,9 @@ public static class Program
 
             if (args.Length > 0 && args[0] == "--screenshots")
             {
+                // مسار الرسم بيشتغل بدون نافذة (على السيرفر)، فممنوع يعرض أي رسالة تنتظر ضغطة موافق.
+                try
+                {
                 var outDir = args.Length > 1 ? args[1] : "screenshots";
                 var size = args.Length > 2 ? args[2] : "1280x800";
                 var sourceDb = args.Length > 3 ? args[3] : null;
@@ -41,7 +44,13 @@ public static class Program
                         if (dataCode != 0) code = dataCode;
                     }
                 }
-                return code;
+                    return code;
+                }
+                catch (Exception shotEx)
+                {
+                    Console.Error.WriteLine("SCREENSHOTS FAILED: " + shotEx);
+                    return 3;
+                }
             }
 
             AppDomain.CurrentDomain.UnhandledException += (_, e) =>
