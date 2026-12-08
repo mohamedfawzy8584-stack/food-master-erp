@@ -251,6 +251,19 @@ public static class Ui
         g.ColumnHeaderStyle.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.Bold));
         g.ColumnHeaderStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(6)));
         g.ColumnHeaderStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Center));
+        // العنوان بيلتف على سطرين بدل ما يتقص لما العمود يضيق على 1024
+        var headerTemplate = new DataTemplate();
+        var headerText = new FrameworkElementFactory(typeof(TextBlock));
+        headerText.SetBinding(TextBlock.TextProperty, new Binding());
+        headerText.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+        headerText.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Center);
+        headerText.SetValue(TextBlock.FontSizeProperty, 11.5);
+        headerText.SetValue(TextBlock.FontFamilyProperty, Theme.Font);
+        headerText.SetValue(TextBlock.FontWeightProperty, FontWeights.Bold);
+        headerText.SetValue(TextBlock.ForegroundProperty, Theme.White);
+        headerTemplate.VisualTree = headerText;
+        g.ColumnHeaderStyle.Setters.Add(new Setter(ContentControl.ContentTemplateProperty, headerTemplate));
+        g.ColumnHeaderHeight = 40;
         g.ColumnHeaderStyle.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
 
         var cellStyle = new Style(typeof(DataGridCell));
@@ -272,9 +285,9 @@ public static class Ui
             };
             // الحد الأدنى للعمود النصي = عرض عنوانه نفسه، فمستحيل ينضغط لعنوان ناقص،
             // وفي نفس الوقت مجموع الأعمدة بيسع الشاشة 1024 من غير شريط تمرير أفقي
-            // الحد الأدنى = عنوان العمود نفسه، فمستحيل يتقص عنوان
-            col.MinWidth = width > 0 ? Math.Max(64, Math.Max(width, HeaderWidth(header) + 18))
-                                     : Math.Max(56, HeaderWidth(header) + 22);
+            // الحد الأدنى يسمح للعنوان يلتف على سطرين، فمستحيل يتقص، ومجموع الأعمدة بيسع 1024
+            var floor = Math.Max(56, HeaderWidth(header) / 2 + 20);
+            col.MinWidth = width > 0 ? Math.Min(Math.Max(64, floor), Math.Max(64, width)) : Math.Max(56, floor);
             g.Columns.Add(col);
             if (width > 0) fixedCols.Add((col, width)); else starCols.Add(col);
         }
