@@ -1,5 +1,5 @@
 {
-  "setup": "D:\\a\\food-master-erp\\food-master-erp\\dist\\FOOD_MASTER_ERP_setup_v1.0.117.exe",
+  "setup": "D:\\a\\food-master-erp\\food-master-erp\\dist\\FOOD_MASTER_ERP_setup_v1.0.120.exe",
   "data_root": "C:\\Users\\runneradmin\\AppData\\Local\\FoodMasterERP",
   "checks": {
     "existing-database-before-install": {
@@ -60,7 +60,15 @@
     },
     "app-opened-from-desktop-icon": {
       "ok": true,
-      "detail": "pid=2948 window=الإعداد الأولي - FOOD MASTER ERP shot=installer-evidence\\02_app_opened_from_desktop_icon.png"
+      "detail": "pid=7352 window=الإعداد الأولي - FOOD MASTER ERP shot=installer-evidence\\02_app_opened_from_desktop_icon.png"
+    },
+    "real-window-products": {
+      "ok": true,
+      "detail": "installer-evidence\\05_products_real_window.png"
+    },
+    "real-window-a5": {
+      "ok": false,
+      "detail": "installer-evidence\\06_a5_real_window.png"
     },
     "uninstaller-exe": {
       "ok": true,
@@ -82,17 +90,13 @@
       "ok": true,
       "detail": "remaining=none"
     },
-    "real-window-products": {
-      "ok": false,
-      "detail": "installer-evidence\\05_products_real_window.png"
-    },
     "database-preserved": {
       "ok": true,
       "detail": "exists=True intact=False hash_before=31B0F6669E49303BEA772658C76CD8557D01840C6B7B51F2EED54C4C0A44D4FF hash_after=31B0F6669E49303BEA772658C76CD8557D01840C6B7B51F2EED54C4C0A44D4FF"
     }
   },
   "failed": [
-    "real-window-products"
+    "real-window-a5"
   ],
   "warnings": []
 }
