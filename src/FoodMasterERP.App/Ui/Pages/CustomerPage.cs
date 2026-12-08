@@ -73,10 +73,10 @@ public sealed class CustomerPage : PageBase
 
         _search.Height = 42;
         _search.FontSize = 13;
-        _search.Margin = new Thickness(0, 0, 12, 0);
         _search.VerticalContentAlignment = VerticalAlignment.Center;
-        SetColumn(_search, 0);
-        g.Children.Add(_search);
+        var searchBox = Ui.Hint(_search, "ابحث بالاسم أو رقم التليفون…");
+        SetColumn(searchBox, 0);
+        g.Children.Add(searchBox);
 
         _filter.Width = 180;
         _filter.Height = 42;

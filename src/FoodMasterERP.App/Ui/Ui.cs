@@ -98,6 +98,24 @@ public static class Ui
         return b;
     }
 
+    /// <summary>مربع نص بتلميح ظاهر — عشان يبان مربع بحث مش مستطيل أبيض فاضي.</summary>
+    public static Grid Hint(TextBox box, string text, double marginRight = 12)
+    {
+        var hint = new TextBlock
+        {
+            Text = text, FontSize = 13, Foreground = Theme.Muted, FontFamily = Theme.Font,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), IsHitTestVisible = false
+        };
+        void Sync() => hint.Visibility = string.IsNullOrEmpty(box.Text) ? Visibility.Visible : Visibility.Collapsed;
+        box.TextChanged += (_, _) => Sync();
+        Sync();
+        box.Margin = new Thickness(0, 0, marginRight, 0);
+        var g = new Grid { Margin = new Thickness(0) };
+        g.Children.Add(box);
+        g.Children.Add(hint);
+        return g;
+    }
+
     public static TextBox Tb(string? text = null, double width = 180, bool readOnly = false)
         => new()
         {
