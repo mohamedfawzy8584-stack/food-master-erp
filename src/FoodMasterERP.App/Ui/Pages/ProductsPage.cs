@@ -1,97 +1,344 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using Microsoft.Win32;
 using FoodMasterERP.Core;
 
 namespace FoodMasterERP.App.Ui.Pages;
 
+/// <summary>
+/// الأصناف: كل صنف بوحدته الأساسية وكام وحدة في الكرتونة وسعر الكرتونة، والمتاح بالكرتونة والفكة في كل مخزن.
+/// </summary>
 public sealed class ProductsPage : PageBase
 {
     public override string PageTitle => "الأصناف";
-    private readonly TextBox _search = Ui.Tb("", 240);
-    private readonly ContentControl _gridHost = new();
+
+    private readonly TextBox _search = Ui.Tb("", 320);
+    private readonly ComboBox _whFilter = Ui.CbRaw(Array.Empty<object>(), null, 170, "Name");
+    private readonly StackPanel _rows = new();
+    private readonly TextBlock _hint = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly List<Warehouse> _warehouses = new();
 
     public ProductsPage(AppServices s, ShellView shell) : base(s, shell)
     {
-        _search.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) Reload(); };
-        var toolbar = Ui.Row(
-            Ui.T("بحث", 12, false, Theme.Muted), _search,
-            Ui.Btn("عرض", Reload, false, false, 70),
-            Ui.Btn("صنف جديد", AddNew, true),
-            Ui.Btn("تعديل", Edit),
-            Ui.Btn("إيقاف / تشغيل", ToggleActive),
-            Ui.Btn("تصدير Excel", ExportExcel));
-        Children.Add(Ui.Col(Ui.PageHeader("الأصناف", "كل صنف له كود وباركود ووحدات تحويل وأسعار وحدود مخزون", toolbar), _gridHost));
+        Margin = new Thickness(12, 8, 12, 2);
+        RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var head = new StackPanel();
+        head.Children.Add(Ui.T("الأصناف", 26, true, Theme.Text));
+        head.Children.Add(new TextBlock
+        {
+            Text = "كل صنف بوحدته الأساسية وكام في الكرتونة وسعر الكرتونة — والمتاح بالكرتونة والفكة في كل مخزن.",
+            FontSize = 13.5, Foreground = Theme.Muted, FontFamily = Theme.Font, Margin = new Thickness(0, 5, 0, 12)
+        });
+        SetRow(head, 0);
+        Children.Add(head);
+
+        SetRow(BuildToolbar(), 1);
+        SetRow(BuildTable(), 2);
+
+        _hint.FontSize = 13;
+        _hint.Foreground = Theme.B(0x8A, 0x6A, 0x2F);
+        _hint.FontFamily = Theme.Font;
+        _hint.Margin = new Thickness(0, 12, 0, 0);
+        var hintBar = new Border
+        {
+            Background = Theme.B(0xFB, 0xF7, 0xEE), BorderBrush = Theme.B(0xE8, 0xD9, 0xB8),
+            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(16, 9, 16, 9), Margin = new Thickness(0, 12, 0, 2), Child = _hint
+        };
+        SetRow(hintBar, 3);
+        Children.Add(hintBar);
+
+        _search.KeyDown += (_, e) => { if (e.Key == Key.Enter) Reload(); };
+        _search.TextChanged += (_, _) => Reload();
         Reload();
     }
 
-    private DataGrid? _grid;
+    private UIElement BuildToolbar()
+    {
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        _search.Height = 42;
+        _search.FontSize = 13;
+        _search.BorderBrush = Theme.Line;
+        _search.Margin = new Thickness(0, 0, 12, 0);
+        _search.VerticalContentAlignment = VerticalAlignment.Center;
+        SetColumn(_search, 0);
+        g.Children.Add(_search);
+
+        _warehouses.Clear();
+        _warehouses.AddRange(S.Md.Warehouses(true));
+        _whFilter.Items.Clear();
+        _whFilter.Items.Add(new Warehouse { Id = 0, Name = "كل المخازن" });
+        foreach (var w in _warehouses) _whFilter.Items.Add(w);
+        _whFilter.SelectedIndex = 0;
+        _whFilter.Width = 170;
+        _whFilter.Height = 42;
+        _whFilter.FontSize = 13.5;
+        _whFilter.Margin = new Thickness(0, 0, 12, 0);
+        _whFilter.SelectionChanged += (_, _) => Reload();
+        SetColumn(_whFilter, 1);
+        g.Children.Add(_whFilter);
+
+        var export = Ui.Btn("تصدير Excel", ExportExcel, false, false, 120);
+        export.Height = 42;
+        export.Margin = new Thickness(0, 0, 12, 0);
+        SetColumn(export, 2);
+        g.Children.Add(export);
+
+        var add = Ui.Btn("+ صنف جديد", AddNew, false, false, 140);
+        add.Background = Theme.Gold;
+        add.Foreground = Theme.Navy;
+        add.FontWeight = FontWeights.Bold;
+        add.FontSize = 14;
+        add.Height = 42;
+        SetColumn(add, 3);
+        g.Children.Add(add);
+        return g;
+    }
+
+    private UIElement BuildTable()
+    {
+        var card = new Border
+        {
+            Background = Theme.White, BorderBrush = Theme.Line, BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14), Padding = new Thickness(8)
+        };
+        var stack = new Grid();
+        stack.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        stack.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        stack.Children.Add(HeaderRow());
+        var scroller = new ScrollViewer
+        {
+            Content = _rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+        SetRow(scroller, 1);
+        stack.Children.Add(scroller);
+        card.Child = stack;
+        return card;
+    }
+
+    private Grid RowGrid()
+    {
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(108) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(104) });
+        foreach (var _ in _warehouses) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(104) });
+        return g;
+    }
+
+    private static void Cell(Grid g, UIElement el, int col, bool left = true)
+    {
+        if (el is FrameworkElement fe)
+        {
+            fe.HorizontalAlignment = left ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+            fe.VerticalAlignment = VerticalAlignment.Center;
+        }
+        SetColumn(el, col);
+        g.Children.Add(el);
+    }
+
+    private UIElement HeaderRow()
+    {
+        var g = RowGrid();
+        Cell(g, Ui.Muted("الصنف", 12.5), 0, false);
+        Cell(g, Ui.Muted("الوحدة الأساسية", 12.5), 1);
+        Cell(g, Ui.Muted("الكرتونة", 12.5), 2);
+        Cell(g, Ui.Muted("سعر الكرتونة", 12.5), 3);
+        Cell(g, Ui.Muted("تكلفة الكرتونة", 12.5), 4);
+        for (var i = 0; i < _warehouses.Count; i++)
+            Cell(g, Ui.Muted(_warehouses[i].Name, 12.5), 5 + i);
+        Cell(g, Ui.Muted("الحالة", 12.5), 5 + _warehouses.Count);
+        return new Border
+        {
+            Background = Theme.B(0xF7, 0xF9, 0xFB), CornerRadius = new CornerRadius(9),
+            Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 2), Child = g
+        };
+    }
 
     private void Reload()
     {
-        var items = S.Md.Products(_search.Text, false);
-        _grid = Ui.Grid(items, ("الكود", "Code", 90), ("الباركود", "Barcode", 110), ("الاسم", "Name", 0),
-            ("التصنيف", "CategoryName", 100), ("الوحدة", "BaseUnitName", 80), ("شراء", "PurchasePriceText", 80),
-            ("قطاعي", "RetailPriceText", 80), ("جملة", "WholesalePriceText", 80), ("المتاح", "StockText", 80), ("الحالة", "StatusText", 60));
-        _gridHost.Content = _grid;
+        _rows.Children.Clear();
+        var search = _search.Text.Trim();
+        var rows = S.Md.ProductList(search, false);
+        var balances = S.Inv.Balances(null, null, false, false);
+        var byWh = new Dictionary<(long Product, long Warehouse), decimal>();
+        foreach (var b in balances) byWh[(b.ProductId, b.WarehouseId)] = b.QtyBase;
+
+        var filter = (_whFilter.SelectedItem as Warehouse)?.Id ?? 0;
+        var shown = new List<ProductListRow>();
+        foreach (var row in rows)
+        {
+            if (filter > 0)
+            {
+                var qty = byWh.TryGetValue((row.Id, filter), out var q) ? q : 0;
+                if (qty <= 0) continue;
+            }
+            shown.Add(row);
+            _rows.Children.Add(BuildRow(row, byWh));
+        }
+        if (shown.Count == 0)
+        {
+            _rows.Children.Add(new TextBlock
+            {
+                Text = search.Length > 0 ? "مفيش صنف بالاسم أو الكود: " + search : "لسه مفيش أصناف. اضغط \"+ صنف جديد\".",
+                FontSize = 13, Foreground = Theme.Muted, FontFamily = Theme.Font, Margin = new Thickness(14, 20, 14, 20)
+            });
+        }
+
+        var all = S.Md.ProductList(null, true);
+        var low = all.Count(x => x.StockQty > 0 && x.StockQty <= x.MinQty);
+        var outOf = all.Count(x => x.StockQty <= 0);
+        var noCarton = all.Count(x => !x.HasCarton);
+        var parts = new List<string>
+        {
+            "المتاح مكتوب بالكرتونة + الفكة — مش هتحوّل في دماغك."
+        };
+        if (low + outOf > 0)
+            parts.Add(Ui.Count(low, "صنف تحت الحد الأدنى", "صنفين تحت الحد الأدنى", "أصناف تحت الحد الأدنى")
+                      + (outOf > 0 ? " و" + Ui.Count(outOf, "صنف خلص خالص", "صنفين خلصوا خالص", "أصناف خلصت خالص") : "")
+                      + " — " + (low + outOf) + " محتاجين طلب شراء.");
+        else parts.Add("مفيش صنف تحت الحد الأدنى دلوقتي.");
+        if (noCarton > 0)
+            parts.Add(Ui.Count(noCarton, "صنف لسه من غير عدد وحدات في الكرتونة", "صنفين لسه من غير عدد وحدات في الكرتونة", "أصناف لسه من غير عدد وحدات في الكرتونة") + " — لازم تحدده عشان تبيع بالكرتونة.");
+        _hint.Text = string.Join("  ", parts);
     }
+
+    private UIElement BuildRow(ProductListRow row, Dictionary<(long, long), decimal> byWh)
+    {
+        var g = RowGrid();
+
+        var name = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        name.Children.Add(new TextBlock
+        {
+            Text = row.Name, FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Theme.Text,
+            FontFamily = Theme.Font, TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        var sub = "كود " + row.Code;
+        if (row.LoadCartons > 0) sub += " · حمولة " + row.LoadCartons + " كرتونة";
+        if (!row.IsActive) sub += " · موقوف";
+        name.Children.Add(new TextBlock
+        {
+            Text = sub, FontSize = 11.5, Foreground = Theme.Muted, FontFamily = Theme.Font,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        Cell(g, name, 0, false);
+
+        Cell(g, new TextBlock { Text = row.BaseUnitName, FontSize = 12.5, Foreground = Theme.Muted, FontFamily = Theme.Font }, 1);
+        Cell(g, new TextBlock
+        {
+            Text = row.HasCarton ? row.CartonText : "مش محدد",
+            FontSize = 13, FontWeight = FontWeights.Bold,
+            Foreground = row.HasCarton ? Theme.Text : Theme.Red, FontFamily = Theme.Font
+        }, 2);
+        Cell(g, new TextBlock { Text = row.CartonPriceText, FontSize = 13.5, Foreground = Theme.Text, FontFamily = Theme.Font }, 3);
+        Cell(g, new TextBlock { Text = row.CartonCostText, FontSize = 13, Foreground = Theme.Muted, FontFamily = Theme.Font }, 4);
+
+        for (var i = 0; i < _warehouses.Count; i++)
+        {
+            var qty = byWh.TryGetValue((row.Id, _warehouses[i].Id), out var q) ? q : 0;
+            Cell(g, new TextBlock
+            {
+                Text = Carton.Text(qty, row.CartonFactor, row.BaseUnitName), FontSize = 13, FontWeight = FontWeights.Bold,
+                Foreground = qty <= 0 ? Theme.Red : Theme.Text, FontFamily = Theme.Font
+            }, 5 + i);
+        }
+
+        Cell(g, StatusPill(row), 5 + _warehouses.Count);
+
+        var border = new Border
+        {
+            BorderBrush = Theme.Line, BorderThickness = new Thickness(0, 0, 0, 1),
+            Padding = new Thickness(14, 7, 14, 7), Child = g,
+            Background = Brushes.Transparent, Cursor = Cursors.Hand
+        };
+        border.MouseEnter += (_, _) => border.Background = Theme.Hover;
+        border.MouseLeave += (_, _) => border.Background = Brushes.Transparent;
+        border.MouseLeftButtonUp += (_, _) => EditProduct(row.Id);
+        return border;
+    }
+
+    private static Border StatusPill(ProductListRow row)
+    {
+        var (bg, fg) = row.StatusKey switch
+        {
+            "bad" => (Theme.B(0xFB, 0xEA, 0xEA), Theme.Red),
+            "late" => (Theme.B(0xFB, 0xF1, 0xE4), Theme.B(0x9A, 0x6B, 0x1E)),
+            "off" => (Theme.B(0xF0, 0xF2, 0xF5), Theme.Muted),
+            _ => (Theme.B(0xEA, 0xF4, 0xEE), Theme.Green)
+        };
+        return new Border
+        {
+            Background = bg, CornerRadius = new CornerRadius(7), Padding = new Thickness(9, 2, 9, 2),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Child = new TextBlock { Text = row.StatusText, FontSize = 12, FontWeight = FontWeights.Bold, Foreground = fg, FontFamily = Theme.Font }
+        };
+    }
+
+    // ---------------- إضافة وتعديل ----------------
 
     private void AddNew()
     {
         var units = S.Md.Units();
-        if (units.Count == 0) { Ui.Warn("أضف وحدات القياس أولاً من شاشة التصنيفات والوحدات."); return; }
+        if (units.Count == 0) { Ui.Warn("أضف وحدات القياس الأول من شاشة التصنيفات والوحدات."); return; }
         var cats = S.Md.Categories();
         var model = new Product { IsActive = true, DefaultTaxRate = S.Settings.DefaultTaxRate };
         var pu = new List<ProductUnit>();
         var (body, apply) = BuildEditor(model, pu, units, cats);
-        if (Ui.EditDialog("صنف جديد", body, () => { apply(); S.Md.SaveProduct(model, pu); }, 640, 640))
+        if (Ui.EditDialog("صنف جديد", body, () =>
+        {
+            apply();
+            S.Md.SaveProduct(model, pu);
+        }, 660, 660))
             Reload();
     }
 
-    private void Edit()
+    private void EditProduct(long id)
     {
-        var p = Ui.Selected<Product>(_grid);
-        if (p == null) { Ui.Warn("اختر صنفاً أولاً."); return; }
-        var full = S.Md.GetProduct(p.Id);
+        var full = S.Md.GetProduct(id);
         if (full == null) return;
         var units = S.Md.Units();
         var cats = S.Md.Categories();
-        var pu = S.Md.ProductUnits(p.Id);
+        var pu = S.Md.ProductUnits(id);
         var (body, apply) = BuildEditor(full, pu, units, cats);
-        if (Ui.EditDialog("تعديل صنف: " + full.Name, body, () => { apply(); S.Md.SaveProduct(full, pu); }, 640, 640))
+        if (Ui.EditDialog("تعديل صنف: " + full.Name, body, () =>
+        {
+            apply();
+            S.Md.SaveProduct(full, pu);
+        }, 660, 660))
             Reload();
-    }
-
-    private void ToggleActive()
-    {
-        var p = Ui.Selected<Product>(_grid);
-        if (p == null) { Ui.Warn("اختر صنفاً أولاً."); return; }
-        if (!Ui.Confirm((p.IsActive ? "إيقاف" : "تشغيل") + " الصنف " + p.Name + "؟ لا يحذف الإيقاف أي حركات سابقة.")) return;
-        S.Md.SetProductActive(p.Id, !p.IsActive);
-        Reload();
     }
 
     private void ExportExcel()
     {
-        var items = S.Md.Products(_search.Text, false);
+        var items = S.Md.ProductList(null, false);
         var t = new ReportTable
         {
             Title = "قائمة الأصناف", Subtitle = "عدد الأصناف: " + items.Count,
             Columns = new List<ReportColumn>
             {
-                new("الكود"), new("الباركود"), new("الاسم"), new("التصنيف"), new("الوحدة"),
-                new("سعر الشراء", true, "money"), new("سعر القطاعي", true, "money"), new("سعر الجملة", true, "money"),
-                new("المتاح", true, "qty"), new("الحالة")
+                new("الكود"), new("الاسم"), new("الوحدة الأساسية"), new("الكرتونة"), new("سعر الكرتونة", true, "money"),
+                new("تكلفة الكرتونة", true, "money"), new("الحمولة (كرتونة)", true, "qty"), new("المتاح (وحدة)", true, "qty"), new("الحالة")
             }
         };
         foreach (var p in items)
-            t.Rows.Add(new object?[] { p.Code, p.Barcode, p.Name, p.CategoryName, p.BaseUnitName, p.PurchasePriceMinor, p.RetailPriceMinor, p.WholesalePriceMinor, p.StockQty, p.StatusText });
-        Export(t, "الأصناف");
-    }
-
-    private void Export(ReportTable t, string name)
-    {
-        var dlg = new SaveFileDialog { FileName = name + "-" + DateTime.Today.ToString("yyyy-MM-dd") + ".xlsx", Filter = "Excel|*.xlsx" };
+            t.Rows.Add(new object?[] { p.Code, p.Name, p.BaseUnitName, p.HasCarton ? p.CartonFactor : 0, p.CartonPriceMinor,
+                p.CartonCostMinor, p.LoadCartons, p.StockQty, p.StatusText });
+        var dlg = new SaveFileDialog { FileName = "الأصناف-" + DateTime.Today.ToString("yyyy-MM-dd") + ".xlsx", Filter = "Excel|*.xlsx" };
         if (dlg.ShowDialog() != true) return;
         ExcelExporter.Export(t, dlg.FileName, S.Settings);
         Ui.Info("تم التصدير إلى:\n" + dlg.FileName);
@@ -100,68 +347,54 @@ public sealed class ProductsPage : PageBase
     private (UIElement Body, Action Apply) BuildEditor(Product model, List<ProductUnit> pu, List<Unit> units, List<Category> cats)
     {
         var stack = new StackPanel();
-        var code = Ui.Tb(model.Code); var barcode = Ui.Tb(model.Barcode); var name = Ui.Tb(model.Name, 300);
-        var alt = Ui.Tb(model.AlternateName, 300); var brand = Ui.Tb(model.Brand, 200);
+        var code = Ui.Tb(model.Code);
+        var barcode = Ui.Tb(model.Barcode);
+        var name = Ui.Tb(model.Name, 300);
+        var brand = Ui.Tb(model.Brand, 200);
         var catItems = new List<object> { new Category { Id = 0, Name = "بدون تصنيف" } };
         catItems.AddRange(cats);
         var cat = Ui.CbRaw(catItems, catItems.FirstOrDefault(c => (c as Category)?.Id == model.CategoryId) ?? catItems[0], 200, "Name");
         var unit = Ui.CbRaw(units.Cast<object>(), units.FirstOrDefault(u => u.Id == model.BaseUnitId) ?? units[0], 150, "Name");
-        var pp = Ui.Tb(model.PurchasePrice.ToString("0.00"), 110);
-        var rp = Ui.Tb(model.RetailPrice.ToString("0.00"), 110);
-        var wp = Ui.Tb(model.WholesalePrice.ToString("0.00"), 110);
+
+        var existingCarton = pu.Where(x => x.FactorToBase > 1).OrderByDescending(x => x.FactorToBase).FirstOrDefault();
+        var cartonFactor = Ui.Tb(existingCarton == null ? "" : existingCarton.FactorToBase.ToString("0.###"), 90);
+        var cartonPrice = Ui.Tb(existingCarton == null ? "0" : Money.FromMinor(existingCarton.SalePriceMinor).ToString("0.00"), 110);
+        var cartonCost = Ui.Tb(existingCarton == null ? "0" : Money.FromMinor(existingCarton.PurchasePriceMinor).ToString("0.00"), 110);
+        var loads = Ui.Tb(model.LoadCartons > 0 ? model.LoadCartons.ToString() : "0", 90);
+        var unitHint = Ui.Muted("مثال: الكرتونة = 6 " + (units.FirstOrDefault(u => u.Id == model.BaseUnitId)?.Name ?? "وحدة"), 11.5);
+
+        stack.Children.Add(Ui.Row(Ui.Field("الكود *", code, 110), Ui.Field("الباركود", barcode, 90)));
+        stack.Children.Add(Ui.Field("الاسم *", name, 110));
+        stack.Children.Add(Ui.Row(Ui.Field("التصنيف", cat, 110), Ui.Field("الماركة", brand, 90)));
+        stack.Children.Add(Ui.Field("الوحدة الأساسية *", unit, 110));
+
+        stack.Children.Add(Ui.T("الكرتونة والحمولة", 13, true, Theme.Navy));
+        stack.Children.Add(Ui.Muted("دي أهم خانة في شغل الجملة: كام وحدة في الكرتونة، وبكام تبيعها، والحمولة كام كرتونة.", 11.5));
+        stack.Children.Add(Ui.Row(Ui.T("الكرتونة =", 12.5, false, Theme.Muted), cartonFactor,
+            Ui.T("سعر بيع الكرتونة", 12.5, false, Theme.Muted), cartonPrice,
+            Ui.T("تكلفة الكرتونة", 12.5, false, Theme.Muted), cartonCost));
+        stack.Children.Add(unitHint);
+        stack.Children.Add(Ui.Row(Ui.T("الحمولة =", 12.5, false, Theme.Muted), loads, Ui.T("كرتونة (0 = مفيش حمولة)", 12.5, false, Theme.Muted)));
+
+        var pp = Ui.Tb(Money.FromMinor(model.PurchasePriceMinor).ToString("0.00"), 110);
+        var rp = Ui.Tb(Money.FromMinor(model.RetailPriceMinor).ToString("0.00"), 110);
+        var wp = Ui.Tb(Money.FromMinor(model.WholesalePriceMinor).ToString("0.00"), 110);
         var min = Ui.Tb(model.MinQty.ToString("0.###"), 110);
         var reorder = Ui.Tb(model.ReorderQty.ToString("0.###"), 110);
         var tax = Ui.Tb(model.DefaultTaxRate.ToString("0.##"), 110);
-        var expiry = Ui.Chk("يتتبع تاريخ الصلاحية (تشغيلات)", model.TrackExpiry);
+        stack.Children.Add(Ui.T("أسعار الوحدة الأساسية (للفكة بس، مش للبيع العادي)", 13, true, Theme.Navy));
+        stack.Children.Add(Ui.Row(Ui.Field("تكلفة الوحدة", pp, 100), Ui.Field("سعر القطاعي", rp, 100), Ui.Field("سعر الجملة", wp, 100)));
+        stack.Children.Add(Ui.Row(Ui.Field("حد أدنى", min, 100), Ui.Field("كمية إعادة الطلب", reorder, 120), Ui.Field("ضريبة %", tax, 90)));
+
+        var expiry = Ui.Chk("يتتبع الصلاحية (تشغيلات)", model.TrackExpiry);
         var active = Ui.Chk("نشط", model.IsActive);
-
-        stack.Children.Add(Ui.Field("الكود *", code));
-        stack.Children.Add(Ui.Field("الباركود", barcode));
-        stack.Children.Add(Ui.Field("الاسم *", name));
-        stack.Children.Add(Ui.Field("اسم بديل", alt));
-        stack.Children.Add(Ui.Field("التصنيف", cat));
-        stack.Children.Add(Ui.Field("الماركة", brand));
-        stack.Children.Add(Ui.Field("الوحدة الأساسية *", unit));
-        stack.Children.Add(Ui.Field("سعر الشراء", pp));
-        stack.Children.Add(Ui.Field("سعر القطاعي", rp));
-        stack.Children.Add(Ui.Field("سعر الجملة", wp));
-        stack.Children.Add(Ui.Field("حد أدنى", min));
-        stack.Children.Add(Ui.Field("كمية إعادة الطلب", reorder));
-        stack.Children.Add(Ui.Field("ضريبة %", tax));
         stack.Children.Add(Ui.Row(expiry, active));
-
-        stack.Children.Add(Ui.T("وحدات التحويل والأسعار", 12.5, true, Theme.Navy));
-        var unitsGrid = Ui.Grid(pu, ("الوحدة", "UnitName", 120), ("معامل التحويل", "FactorText", 110), ("سعر البيع", "SalePriceText", 100), ("سعر الشراء", "PurchasePriceText", 100));
-        unitsGrid.Height = 110;
-        stack.Children.Add(unitsGrid);
-
-        var unitCombo = Ui.CbRaw(units.Cast<object>(), units.FirstOrDefault(u => u.Id != model.BaseUnitId) ?? units[0], 130, "Name");
-        var factor = Ui.Tb("12", 80);
-        var salePrice = Ui.Tb("0", 90);
-        var addBtn = Ui.Btn("إضافة وحدة", () =>
-        {
-            var u = unitCombo.SelectedItem as Unit;
-            if (u == null) return;
-            if (pu.Any(x => x.UnitId == u.Id)) { Ui.Warn("الوحدة مضافة بالفعل لهذا الصنف."); return; }
-            var f = Ui.ParseDec(factor.Text);
-            if (f <= 0) { Ui.Warn("معامل التحويل يجب أن يكون أكبر من صفر."); return; }
-            pu.Add(new ProductUnit { UnitId = u.Id, UnitName = u.Name, FactorToBase = f, SalePriceMinor = Ui.ParseMoney(salePrice.Text) });
-            unitsGrid.ItemsSource = null;
-            unitsGrid.ItemsSource = pu;
-        }, false, false, 100);
-        var delBtn = Ui.Btn("حذف المحدد", () =>
-        {
-            if (unitsGrid.SelectedItem is ProductUnit x) { pu.Remove(x); unitsGrid.ItemsSource = null; unitsGrid.ItemsSource = pu; }
-        }, false, true, 100);
-        stack.Children.Add(Ui.Row(Ui.T("وحدة", 12, false, Theme.Muted), unitCombo, Ui.T("المعامل", 12, false, Theme.Muted), factor,
-            Ui.T("سعر البيع", 12, false, Theme.Muted), salePrice, addBtn, delBtn));
 
         void Apply()
         {
             model.Code = code.Text.Trim();
             model.Barcode = barcode.Text.Trim();
             model.Name = name.Text.Trim();
-            model.AlternateName = alt.Text.Trim();
             var cid = (cat.SelectedItem as Category)?.Id ?? 0;
             model.CategoryId = cid > 0 ? cid : null;
             model.Brand = brand.Text.Trim();
@@ -174,9 +407,31 @@ public sealed class ProductsPage : PageBase
             model.DefaultTaxRate = Ui.ParseDec(tax.Text);
             model.TrackExpiry = expiry.IsChecked == true;
             model.IsActive = active.IsChecked == true;
+            model.LoadCartons = (int)Ui.ParseDec(loads.Text);
+            // "الكرتونة = 6 أكياس" بتتحول لوحدة تحويل حقيقية على الصنف
+            var f = Ui.ParseDec(cartonFactor.Text);
+            if (f > 1m)
+            {
+                var carton = units.FirstOrDefault(u => u.Name == "كرتونة");
+                if (carton == null)
+                {
+                    var newId = S.Md.SaveUnit(new Unit { Name = "كرتونة", Symbol = "ك" });
+                    carton = new Unit { Id = newId, Name = "كرتونة", Symbol = "ك" };
+                    units.Add(carton);
+                }
+                var row = pu.FirstOrDefault(x => x.UnitId == carton.Id);
+                if (row == null)
+                {
+                    row = new ProductUnit { UnitId = carton.Id, UnitName = carton.Name };
+                    pu.Add(row);
+                }
+                row.FactorToBase = f;
+                row.SalePriceMinor = Ui.ParseMoney(cartonPrice.Text);
+                row.PurchasePriceMinor = Ui.ParseMoney(cartonCost.Text);
+            }
         }
 
-        var body = new Border { Child = stack, Background = Theme.White, Padding = new Thickness(14) };
+        var body = new Border { Child = new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, Background = Theme.White, Padding = new Thickness(14) };
         return (body, Apply);
     }
 }

@@ -458,4 +458,34 @@ public List<Party> Parties(string kind, string? search = null, bool activeOnly =
             "CashAccount" => "خزينة", _ => entityType
         };
     }
+    /// <summary>قائمة الأصناف للعرض: بتيجي في استعلام واحد ومعاها الكرتونة وسعرها والتكلفة والرصيد الكلي.</summary>
+    public List<ProductListRow> ProductList(string? search = null, bool activeOnly = true)
+    {
+        using var c = db.Open();
+        var sql = @"SELECT p.Id,p.Code,COALESCE(p.Barcode,''),p.Name,COALESCE(u.Name,''),p.LoadCartons,p.MinQty,
+                           p.PurchasePrice,p.IsActive,
+                           COALESCE(cu.Name,''),COALESCE(pu.FactorToBase,0),COALESCE(pu.SalePrice,0),
+                           COALESCE((SELECT SUM(s.QtyBase) FROM StockBalances s WHERE s.ProductId=p.Id),0)
+                    FROM Products p
+                    LEFT JOIN Units u ON u.Id=p.BaseUnitId
+                    LEFT JOIN ProductUnits pu ON pu.Id=(SELECT pu2.Id FROM ProductUnits pu2
+                                                         WHERE pu2.ProductId=p.Id AND pu2.FactorToBase>1
+                                                         ORDER BY pu2.FactorToBase DESC LIMIT 1)
+                    LEFT JOIN Units cu ON cu.Id=pu.UnitId
+                    WHERE ($q IS NULL OR p.Name LIKE $q OR p.Code LIKE $q OR COALESCE(p.Barcode,'') LIKE $q)";
+        if (activeOnly) sql += " AND p.IsActive=1";
+        sql += " ORDER BY p.Name";
+        using var cmd = c.Cmd(sql).P("$q", string.IsNullOrWhiteSpace(search) ? null : "%" + search.Trim() + "%");
+        using var r = cmd.ExecuteReader();
+        var list = new List<ProductListRow>();
+        while (r.Read())
+            list.Add(new ProductListRow
+            {
+                Id = r.L(0), Code = r.S(1), Barcode = r.S(2), Name = r.S(3), BaseUnitName = r.S(4),
+                LoadCartons = (int)r.L(5), MinQty = r.D(6), CostMinor = Money.ToMinor(r.D(7)), IsActive = r.B(8),
+                CartonUnitName = r.S(9), CartonFactor = r.D(10), CartonPriceMinor = r.L(11), StockQty = r.D(12)
+            });
+        return list;
+    }
+
 }

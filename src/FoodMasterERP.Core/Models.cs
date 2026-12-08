@@ -560,3 +560,31 @@ public sealed class TodayBoard
     /// <summary>آخر 7 أيام مبيعات: (حرف اليوم، الإجمالي بالقرش).</summary>
     public List<(string Label, long AmountMinor)> Week { get; } = new();
 }
+
+/// <summary>سطر شاشة الأصناف: الصنف بوحدته الأساسية، الكرتونة وكام وحدة فيها، سعر الكرتونة، والتكلفة.</summary>
+public sealed class ProductListRow
+{
+    public long Id { get; set; }
+    public string Code { get; set; } = "";
+    public string Barcode { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string BaseUnitName { get; set; } = "";
+    public string CartonUnitName { get; set; } = "";
+    public decimal CartonFactor { get; set; }
+    public long CartonPriceMinor { get; set; }
+    public long CostMinor { get; set; }
+    public int LoadCartons { get; set; }
+    public decimal MinQty { get; set; }
+    public decimal StockQty { get; set; }
+    public bool IsActive { get; set; } = true;
+
+    public bool HasCarton => CartonFactor > 1m;
+    public string CartonText => HasCarton ? Carton.Num(CartonFactor) + " " + BaseUnitName : "—";
+    public string CartonPriceText => CartonPriceMinor > 0 ? Money.Text(CartonPriceMinor) : "—";
+    public string CostText => Money.Text(CostMinor);
+    /// <summary>تكلفة الكرتونة = تكلفة الوحدة × عدد الوحدات فيها.</summary>
+    public long CartonCostMinor => CartonFactor > 1m ? Money.ToMinor(Money.FromMinor(CostMinor) * CartonFactor) : CostMinor;
+    public string CartonCostText => Money.Text(CartonCostMinor);
+    public string StatusText => !IsActive ? "موقوف" : StockQty <= 0 ? "خلص" : StockQty <= MinQty ? "تحت الحد" : "طبيعي";
+    public string StatusKey => !IsActive ? "off" : StockQty <= 0 ? "bad" : StockQty <= MinQty ? "late" : "ok";
+}
