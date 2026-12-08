@@ -17,8 +17,11 @@ public sealed class TreasuryPage : PageBase
 
     public TreasuryPage(AppServices s, ShellView shell) : base(s, shell)
     {
-        var filters = Ui.Row(Ui.T("النوع", 12, false, Theme.Muted), _dir, Ui.T("من", 12, false, Theme.Muted), _from,
-            Ui.T("إلى", 12, false, Theme.Muted), _to, Ui.T("بحث", 12, false, Theme.Muted), _search, Ui.Btn("عرض", Reload, true, false, 70));
+        var filters = Ui.Row(
+            Ui.Group(Ui.T("النوع", 12, false, Theme.Muted), _dir),
+            Ui.Group(Ui.T("من", 12, false, Theme.Muted), _from, Ui.T("إلى", 12, false, Theme.Muted), _to),
+            Ui.Group(Ui.T("بحث", 12, false, Theme.Muted), _search),
+            Ui.Group(Ui.Btn("عرض", Reload, true, false, 70)));
         var actions = Ui.Row(
             Ui.Btn("سند قبض جديد", () => { if (VoucherDialog.Open(S, "Receipt")) Reload(); }, true),
             Ui.Btn("سند صرف جديد", () => { if (VoucherDialog.Open(S, "Payment")) Reload(); }, false, false, 120),

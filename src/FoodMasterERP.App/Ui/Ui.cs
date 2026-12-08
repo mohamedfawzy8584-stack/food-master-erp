@@ -213,6 +213,30 @@ public static class Ui
         else ratio = (avail - starFloor - fixedFloor) / (declared - fixedFloor);
         foreach (var (col, w) in fixedCols)
             col.Width = new DataGridLength(col.MinWidth + (w - col.MinWidth) * Math.Max(0, Math.Min(1, ratio)));
+        FitHeaderHeight(g, avail, fixedCols);
+    }
+
+    // ارتفاع صف العناوين على قد محتواه: 32 لما كل العناوين سطر واحد (زي 1366)،
+    // وبيكبر بس لما عنوان فعلاً بيلتف على سطرين (زي 1024)
+    static void FitHeaderHeight(DataGrid g, double avail, List<(DataGridColumn Col, double Declared)> fixedCols)
+    {
+        var fixedWidth = fixedCols.Sum(f => f.Col.Width.DisplayValue);
+        double tallest = 0;
+        foreach (var col in g.Columns)
+        {
+            var text = col.Header?.ToString();
+            if (string.IsNullOrEmpty(text)) continue;
+            var w = col.Width.IsStar ? Math.Max(col.MinWidth, avail - fixedWidth) : col.Width.DisplayValue;
+            var tb = new TextBlock
+            {
+                Text = text, FontSize = 11.5, FontFamily = Theme.Font, FontWeight = FontWeights.Bold,
+                TextWrapping = TextWrapping.Wrap, MaxWidth = Math.Max(40, w - 14)
+            };
+            tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            tallest = Math.Max(tallest, tb.DesiredSize.Height);
+        }
+        if (tallest <= 0) return;
+        g.ColumnHeaderHeight = Math.Max(32, Math.Min(52, Math.Ceiling(tallest) + 12));
     }
 
     /// <summary>عرض عنوان العمود بالخط الفعلي، بنقيسه مش بنخمنه</summary>
@@ -263,7 +287,7 @@ public static class Ui
         headerText.SetValue(TextBlock.ForegroundProperty, Theme.White);
         headerTemplate.VisualTree = headerText;
         g.ColumnHeaderStyle.Setters.Add(new Setter(ContentControl.ContentTemplateProperty, headerTemplate));
-        g.ColumnHeaderHeight = 40;
+        g.ColumnHeaderHeight = 32;
         g.ColumnHeaderStyle.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
 
         var cellStyle = new Style(typeof(DataGridCell));
@@ -319,6 +343,15 @@ public static class Ui
         };
     }
 
+    // مجموعة فلتر واحدة: العنوان والكنترول وأي زر تابع بيتحركوا كوحدة واحدة،
+    // فالالتفاف بينقل المجموعة كلها لسطر جديد ومستحيل يفرّق عنوان عن كنتروله
+    public static StackPanel Group(params UIElement[] parts)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 4) };
+        foreach (var part in parts) if (part != null) sp.Children.Add(part);
+        return sp;
+    }
+
     public static Border PageHeader(string title, string? subtitle = null, UIElement? actions = null)
     {
         var stack = new StackPanel();
@@ -337,7 +370,8 @@ public static class Ui
             // الفلاتر تلتف على سطرين بدل ما تزق العنوان بره الشاشة
             var wrap = actions as System.Windows.Controls.WrapPanel ?? new System.Windows.Controls.WrapPanel
             {
-                Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left
+                Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Right, FlowDirection = FlowDirection.RightToLeft
             };
             // سقف عرض الفلاتر = عرض الهيدر ناقص الحد الأدنى للعنوان، بيتحدث مع تغيّر حجم الشاشة
             grid.SizeChanged += (_, e) => wrap.MaxWidth = Math.Max(240, e.NewSize.Width - 272);

@@ -28,11 +28,11 @@ public sealed class DocumentsPage : PageBase
         _type = type;
         if (type != null) _typeCombo.Visibility = Visibility.Collapsed;
         var filters = Ui.Row(
-            Ui.T("من", 12, false, Theme.Muted), _from,
-            Ui.T("إلى", 12, false, Theme.Muted), _to,
-            _status, _typeCombo,
-            Ui.T("بحث", 12, false, Theme.Muted), _search,
-            Ui.Btn("عرض", Reload, true, false, 70));
+            Ui.Group(Ui.T("من", 12, false, Theme.Muted), _from, Ui.T("إلى", 12, false, Theme.Muted), _to),
+            Ui.Group(_status),
+            Ui.Group(_typeCombo),
+            Ui.Group(Ui.T("بحث", 12, false, Theme.Muted), _search),
+            Ui.Group(Ui.Btn("عرض", Reload, true, false, 70)));
         var actions = Ui.Row(
             Ui.Btn("فتح المستند", Open, false, false, 110),
             Ui.Btn("طباعة A4", () => PrintSelected(false), false, false, 95),

@@ -22,8 +22,11 @@ public sealed class StockPage : PageBase
         foreach (var w in whItems) _wh.Items.Add(w);
         _wh.SelectedIndex = 0;
 
-        var filters = Ui.Row(Ui.T("المخزن", 12, false, Theme.Muted), _wh, Ui.T("بحث", 12, false, Theme.Muted), _search, _byLot,
-            Ui.Btn("عرض", Reload, true, false, 70));
+        var filters = Ui.Row(
+            Ui.Group(Ui.T("المخزن", 12, false, Theme.Muted), _wh),
+            Ui.Group(Ui.T("بحث", 12, false, Theme.Muted), _search),
+            Ui.Group(_byLot),
+            Ui.Group(Ui.Btn("عرض", Reload, true, false, 70)));
         var actions = Ui.Row(
             Ui.Btn("كارت الصنف", () => Shell.Navigate("itemcard"), false, false, 110),
             Ui.Btn("تصدير Excel", Export),

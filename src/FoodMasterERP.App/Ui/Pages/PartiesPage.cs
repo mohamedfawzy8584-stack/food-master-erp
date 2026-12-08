@@ -18,7 +18,7 @@ public sealed class PartiesPage : PageBase
         _kind = kind;
         _search.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) Reload(); };
         var toolbar = Ui.Row(
-            Ui.T("بحث", 12, false, Theme.Muted), _search,
+            Ui.Group(Ui.T("بحث", 12, false, Theme.Muted), _search),
             Ui.Btn("عرض", Reload, false, false, 70),
             Ui.Btn(_kind == "Customer" ? "عميل جديد" : "مورد جديد", AddNew, true),
             Ui.Btn("تعديل", Edit),
