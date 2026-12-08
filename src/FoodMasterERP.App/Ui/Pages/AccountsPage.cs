@@ -39,7 +39,9 @@ public sealed class AccountsPage : PageBase
         Children.Add(head);
 
         SetRow(_kpis, 1);
-        SetRow(BuildColumns(), 2);
+        var row2_1 = BuildColumns();
+        SetRow(row2_1, 2);
+        Children.Add(row2_1);
         var links = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 2) };
         var treasury = Ui.Link("الخزائن والبنوك ←", () => Shell.Navigate("treasury"));
         treasury.FontSize = 12.5;

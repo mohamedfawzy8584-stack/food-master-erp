@@ -38,8 +38,12 @@ public sealed class ProductsPage : PageBase
         SetRow(head, 0);
         Children.Add(head);
 
-        SetRow(BuildToolbar(), 1);
-        SetRow(BuildTable(), 2);
+        var row1_1 = BuildToolbar();
+        SetRow(row1_1, 1);
+        Children.Add(row1_1);
+        var row2_2 = BuildTable();
+        SetRow(row2_2, 2);
+        Children.Add(row2_2);
 
         _hint.FontSize = 13;
         _hint.Foreground = Theme.B(0x8A, 0x6A, 0x2F);

@@ -65,7 +65,9 @@ public sealed class PurchasePage : PageBase
         SetRow(head, 0);
         Children.Add(head);
 
-        SetRow(BuildForm(), 1);
+        var formRow = BuildForm();
+        SetRow(formRow, 1);
+        Children.Add(formRow);
 
         var work = BuildWorkArea();
         work.Margin = new Thickness(0, 12, 0, 0);

@@ -63,11 +63,15 @@ public sealed class StatementsPage : PageBase
         SetRow(head, 0);
         Children.Add(head);
 
-        SetRow(BuildHeaderCard(), 1);
+        var row1_1 = BuildHeaderCard();
+        SetRow(row1_1, 1);
+        Children.Add(row1_1);
         var kpiHost = _kpis;
         kpiHost.Margin = new Thickness(-4, 10, -4, 0);
         SetRow(kpiHost, 2);
-        SetRow(BuildTable(), 3);
+        var row3_2 = BuildTable();
+        SetRow(row3_2, 3);
+        Children.Add(row3_2);
 
         LoadParties();
         Reload();

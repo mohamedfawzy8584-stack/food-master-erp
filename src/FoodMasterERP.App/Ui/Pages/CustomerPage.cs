@@ -40,8 +40,12 @@ public sealed class CustomerPage : PageBase
         Children.Add(head);
 
         SetRow(_kpis, 1);
-        SetRow(BuildToolbar(), 2);
-        SetRow(BuildTable(), 3);
+        var row2_1 = BuildToolbar();
+        SetRow(row2_1, 2);
+        Children.Add(row2_1);
+        var row3_2 = BuildTable();
+        SetRow(row3_2, 3);
+        Children.Add(row3_2);
 
         _hint.FontSize = 13;
         _hint.Foreground = Theme.B(0x8A, 0x6A, 0x2F);
