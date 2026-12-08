@@ -51,6 +51,7 @@ public static class ScreenshotRunner
         var db = new Db(dbPath);
         db.Initialize();
         var services = new AppServices(db);
+        services.Users.EnsureAdmin(); // نفس اللي بيحصل عند بدء التشغيل الحقيقي: حساب مدير افتراضي واحد
 
         var failures = new List<string>();
         var written = new List<string>();
