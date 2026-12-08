@@ -121,6 +121,10 @@ public sealed class ShellView : Grid
 
         AddGroup("الرئيسية");
         AddItem("dashboard", "لوحة التحكم");
+        AddGroup("الإدارة");
+        AddItem("settings", "الإعدادات والنسخ الاحتياطي");
+        AddItem("users", "المستخدمون والصلاحيات");
+        AddItem("audit", "سجل التدقيق");
         AddGroup("المبيعات");
         AddItem("sales-new", "فاتورة بيع جديدة");
         AddItem("sales-list", "فواتير البيع");
@@ -145,10 +149,8 @@ public sealed class ShellView : Grid
         AddItem("treasury", "سندات القبض والصرف");
         AddItem("cash", "الخزائن والمصروفات");
         AddItem("statements", "كشوف الحسابات");
-        AddGroup("التقارير والإدارة");
+        AddGroup("التقارير");
         AddItem("reports", "التقارير");
-        AddItem("settings", "الإعدادات والنسخ الاحتياطي");
-        AddItem("audit", "سجل التدقيق");
 
         Grid.SetColumn(side, 0);
         grid.Children.Add(side);
@@ -183,6 +185,12 @@ public sealed class ShellView : Grid
             Template = NavButtonTemplate(),
             Cursor = System.Windows.Input.Cursors.Hand
         };
+        if (!IsAllowed(key))
+        {
+            b.IsEnabled = false;
+            b.Opacity = 0.4;
+            b.ToolTip = "الدور الحالي مش مسموح له بالشاشة دي";
+        }
         b.Click += (_, _) => Navigate(key);
         _navButtons[key] = b;
         _nav.Children.Add(b);
@@ -209,6 +217,14 @@ public sealed class ShellView : Grid
         {
             Text = "العملة: " + S.Settings.CurrencyCode + "   |   يعمل بدون إنترنت", Foreground = Theme.White,
             FontSize = 10.5, FontFamily = Theme.Font
+        });
+        var who = S.CurrentUser == null
+            ? "المستخدم: مدير النظام (تسجيل الدخول غير مفعّل)"
+            : "المستخدم: " + (string.IsNullOrWhiteSpace(S.CurrentUser.DisplayName) ? S.CurrentUser.Username : S.CurrentUser.DisplayName)
+              + " - " + Roles.Ar(S.CurrentUser.Role);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "   |   " + who, Foreground = Theme.Gold, FontSize = 10.5, FontFamily = Theme.Font
         });
         bar.Child = panel;
         return bar;
@@ -268,9 +284,28 @@ public sealed class ShellView : Grid
     /// <summary>الشاشة المعروضة حالياً (تُستخدم في اختبارات الرسم).</summary>
     public PageBase? CurrentPage => _host.Content as PageBase;
 
+    /// <summary>صلاحيات الشاشات حسب دور المستخدم المسجّل. بدون تسجيل دخول كل حاجة مسموحة (مدير النظام).</summary>
+    private bool IsAllowed(string key)
+    {
+        if (S.CurrentUser == null) return true;
+        var role = S.CurrentUser.Role;
+        return key switch
+        {
+            "settings" or "users" or "audit" => Roles.CanManageUsers(role),
+            "sales-new" or "purchase-new" or "sales-returns" or "purchase-returns" or "quotes"
+                or "purchase-orders" or "transfer" or "adjust" or "treasury" or "cash" => Roles.CanOperate(role),
+            _ => true
+        };
+    }
+
     public void Navigate(string key)
     {
         if (_current == key) return;
+        if (!IsAllowed(key))
+        {
+            Ui.Warn("الدور الحالي (" + Roles.Ar(S.CurrentUser?.Role) + ") مش مسموح له بفتح الشاشة دي.");
+            return;
+        }
         try
         {
             var page = PageMap.Create(key, S, this);
