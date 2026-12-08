@@ -209,7 +209,7 @@ public sealed class ReceiptPage : PageBase
         h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
         h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
         void H(string t, int c) { var el = Ui.Muted(t, 12.5); SetColumn(el, c); el.HorizontalAlignment = HorizontalAlignment.Left; h.Children.Add(el); }
-        H("", 0); H("الفاتورة", 1); H("المستحق", 2); H("المخصص", 3); H("المتبقي", 4);
+        H("", 0); H("الفاتورة", 1); H("إجمالي الفاتورة", 2); H("المخصص", 3); H("المتبقي", 4);
         top.Children.Add(new Border
         {
             Background = Theme.B(0xF7, 0xF9, 0xFB), CornerRadius = new CornerRadius(9),

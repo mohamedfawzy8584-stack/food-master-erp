@@ -726,7 +726,7 @@ public sealed class SalePage : PageBase
 
         var cartons = _lines.Sum(l => l.Cartons);
         var units = _lines.Sum(l => l.QtyBase);
-        _lblCount.Text = _lines.Count + " · " + Carton.Num(cartons) + " كرتونة · " + Carton.Num(units) + " وحدة";
+        _lblCount.Text = _lines.Count + " صنف · " + Carton.Num(cartons) + " كرتونة · " + Carton.Num(units) + " وحدة";
 
         var party = _party.SelectedItem as Party;
         var baseBalance = party == null ? 0 : Money.ToMinor(party.Balance);

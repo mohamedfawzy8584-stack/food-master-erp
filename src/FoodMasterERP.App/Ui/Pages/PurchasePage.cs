@@ -521,7 +521,7 @@ public sealed class PurchasePage : PageBase
         var baseBalance = party == null ? 0 : Money.ToMinor(party.Balance);
         _lblBalance.Text = Money.Text(baseBalance + doc.GrandTotalMinor - paid);
         var cartons = _lines.Sum(l => l.Cartons);
-        _lblCount.Text = _lines.Count + " · " + Carton.Num(cartons) + " كرتونة · " + Carton.Num(_lines.Sum(l => l.QtyBase)) + " وحدة";
+        _lblCount.Text = _lines.Count + " صنف · " + Carton.Num(cartons) + " كرتونة · " + Carton.Num(_lines.Sum(l => l.QtyBase)) + " وحدة";
     }
 
     private void Save(bool print)
