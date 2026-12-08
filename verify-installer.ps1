@@ -76,25 +76,32 @@ function Save-Window([IntPtr]$hwnd, [string]$path) {
   [void][FMNative]::GetWindowRect($hwnd, [ref]$r)
   $w = $r.Right - $r.Left; $h = $r.Bottom - $r.Top
   if ($w -le 0 -or $h -le 0) { return $false }
-  $bmp = New-Object System.Drawing.Bitmap($w, $h)
-  $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $hdc = $g.GetHdc()
-  $ok = [FMNative]::PrintWindow($hwnd, $hdc, 2)
-  $g.ReleaseHdc($hdc)
-  $g.Dispose()
-  $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
-  $bmp.Dispose()
-  if ($ok -and -not (Test-Blank $path)) { return $true }
+
+  # 1) نسخة من الشاشة نفسها: دي الطريقة الصحيحة للنوافذ العربية (RTL).
+  #    PrintWindow بيرجع الصورة معكوسة أفقياً للنوافذ اللي اتجاهها RTL (LAYOUT_RTL على الـDC).
   try {
     [void][FMNative]::SetForegroundWindow($hwnd)
-    Start-Sleep -Milliseconds 700
+    Start-Sleep -Milliseconds 900
+    $bmp = New-Object System.Drawing.Bitmap($w, $h)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp.Size)
+    $g.Dispose()
+    $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+    $bmp.Dispose()
+    if (-not (Test-Blank $path)) { return $true }
+  } catch { }
+
+  # 2) احتياطي: PrintWindow لو الشاشة مش متاحة.
+  try {
     $bmp2 = New-Object System.Drawing.Bitmap($w, $h)
     $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
-    $g2.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp2.Size)
+    $hdc = $g2.GetHdc()
+    $ok = [FMNative]::PrintWindow($hwnd, $hdc, 2)
+    $g2.ReleaseHdc($hdc)
     $g2.Dispose()
     $bmp2.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
     $bmp2.Dispose()
-    return (-not (Test-Blank $path))
+    return ($ok -and -not (Test-Blank $path))
   } catch { return $false }
 }
 
