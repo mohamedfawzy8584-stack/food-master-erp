@@ -27,7 +27,7 @@ public static class Theme
     public static readonly Brush Line = B(0xDD, 0xE3, 0xEA);
     public static readonly Brush Hover = B(0xEC, 0xF1, 0xF6);
     /// <summary>خلفية بند القائمة عند مرور الماوس (فاتحة بما يكفي مع نص أبيض).</summary>
-    public static readonly Brush NavHover = B(0x33, 0x47, 0x5F);
+    public static readonly Brush NavHover = B(0x3A, 0x51, 0x70);
     /// <summary>نص بند القائمة في الحالة العادية.</summary>
     public static readonly Brush NavText = B(0xF2, 0xF5, 0xF9);
 
