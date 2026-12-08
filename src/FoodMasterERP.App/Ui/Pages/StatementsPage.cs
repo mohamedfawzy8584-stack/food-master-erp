@@ -245,7 +245,9 @@ public sealed class StatementsPage : PageBase
             C(new TextBlock { Text = DisplayDate(r.Date), FontSize = 13, Foreground = Theme.Muted, FontFamily = Theme.Font }, 0);
             var doc = new StackPanel();
             doc.Children.Add(new TextBlock { Text = r.Kind + (string.IsNullOrWhiteSpace(r.Ref) ? "" : " رقم " + r.Ref), FontSize = 13.5, FontFamily = Theme.Font, Foreground = Theme.Text });
-            if (!string.IsNullOrWhiteSpace(r.Description))
+            // لو الوصف هو نفس اسم الحركة (زي "رصيد افتتاحي") مش بنكرره تحت نفسه
+            if (!string.IsNullOrWhiteSpace(r.Description)
+                && !string.Equals(r.Description.Trim(), r.Kind.Trim(), StringComparison.OrdinalIgnoreCase))
                 doc.Children.Add(new TextBlock { Text = r.Description, FontSize = 11.5, FontFamily = Theme.Font, Foreground = Theme.Muted, TextTrimming = TextTrimming.CharacterEllipsis });
             C(doc, 1);
             C(new TextBlock { Text = r.DebitText, FontSize = 13.5, FontFamily = Theme.Font, Foreground = Theme.Text }, 2);
