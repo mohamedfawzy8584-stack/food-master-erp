@@ -1,0 +1,37 @@
+FOOD MASTER ERP - لقطات الشاشة
+المقاس: 1366x768
+قاعدة البيانات: نسخة من قاعدة إصدار 1.0.95 (بيانات اختبار) - للتأكد إن الشاشات بتترسم وفيها بيانات.
+الرسم: جذر ثابت المقاس بدون نافذة (بدون window chrome).
+تم إنشاء 31 صورة، فشل 0.
+
+OK   01_dashboard.png   شاشة النهارده
+OK   02_sales-new.png   فاتورة بيع جديدة
+OK   03_sales-list.png   فواتير البيع
+OK   04_quotes.png   عروض الأسعار
+OK   05_sales-returns.png   مرتجع بيع
+OK   06_purchase-new.png   فاتورة شراء
+OK   07_purchase-list.png   فواتير الشراء
+OK   08_purchase-orders.png   أوامر الشراء
+OK   09_purchase-returns.png   مرتجع شراء
+OK   10_transfer.png   تحويل بين المخازن
+OK   11_adjust.png   تسوية مخزون
+OK   12_stock.png   المخزون والأرصدة
+OK   13_itemcard.png   كارت صنف
+OK   14_products.png   الأصناف
+OK   15_lookups.png   البيانات الأساسية
+OK   16_customers.png   العملاء
+OK   17_suppliers.png   الموردون
+OK   18_receipt.png   سند قبض
+OK   19_payment.png   سند صرف
+OK   20_accounts.png   الحسابات
+OK   21_treasury.png   الخزينة والبنوك
+OK   22_cash.png   المقبوضات والمدفوعات
+OK   23_statements.png   كشف حساب عميل
+OK   24_reports.png   التقارير
+OK   25_settings.png   الإعدادات والنسخ الاحتياطي
+OK   26_users.png   المستخدمون والصلاحيات
+OK   27_audit.png   سجل التدقيق
+OK   28_nav-hover.png   
+OK   29_first-run.png   
+OK   30_report-preview.png   
+OK   31_a5-preview.png   
