@@ -23,6 +23,11 @@ var dbFile = Path.Combine(Path.GetTempPath(), "fm-test-" + Guid.NewGuid().ToStri
 var db = new Db(dbFile);
 db.Initialize();
 var md = new MasterData(db);
+// الاختبارات القديمة بتبيع بالوحدة الأساسية، فبنفتح الاستثناء الأول؛
+// وقاعدة البيع بالكرتونة فقط ليها اختباراتها في آخر الملف.
+var bootSettings = md.Settings();
+bootSettings.SellLooseAllowed = true;
+md.SaveSettings(bootSettings);
 var inv = new Inventory(db);
 var docs = new Documents(db, md, inv);
 var treasury = new Treasury(db, md);
@@ -393,6 +398,25 @@ if (File.Exists(fixture))
     Check("حفظ الحمولة على صنف مرحّل", oldMd.GetProduct(pr1001.Id)!.LoadCartons == 10);
     File.Delete(migratedPath);
 }
+
+Check("إعداد البيع بالوحدة الأساسية اتحفظ", md.Settings().SellLooseAllowed);
+
+// ---------------- قاعدة البيع بالكرتونة فقط ----------------
+var cartonOnly = md.Settings();
+cartonOnly.SellLooseAllowed = false;
+md.SaveSettings(cartonOnly);
+Throws("بيع بالكيس مرفوض لما البيع بالكرتونة فقط", () => docs.Save(
+    new Document { Type = "SalesInvoice", DocumentDate = "2026-12-07", PartyId = custId, WarehouseId = wh1 },
+    new List<DocumentLine> { new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = pieceId, UnitName = "قطعة", FactorToBase = 1, Qty = 2, UnitPriceMinor = 1200 } }, true));
+Throws("بيع نصف كرتونة مرفوض", () => docs.Save(
+    new Document { Type = "SalesInvoice", DocumentDate = "2026-12-07", PartyId = custId, WarehouseId = wh1 },
+    new List<DocumentLine> { new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = cartonId, UnitName = "كرتونة", FactorToBase = 12, Qty = 0.5m, UnitPriceMinor = 14000 } }, true));
+var cartonSaleId = docs.Save(new Document { Type = "SalesInvoice", DocumentDate = "2026-12-07", PartyId = custId, WarehouseId = wh1 },
+    new List<DocumentLine> { new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = cartonId, UnitName = "كرتونة", FactorToBase = 12, Qty = 1, UnitPriceMinor = 14000 } }, true);
+Check("بيع كرتونة كاملة مسموح", cartonSaleId > 0);
+var afterCarton = md.Settings();
+afterCarton.SellLooseAllowed = true;
+md.SaveSettings(afterCarton);
 
 Console.WriteLine();
 Console.WriteLine($"النتيجة: نجح {pass} / فشل {fail}");
