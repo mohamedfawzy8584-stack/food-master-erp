@@ -291,6 +291,16 @@ $stmtOk = $false
 if ((Test-Path $fixtureDb) -and (Test-Path $exePath)) { $stmtOk = Capture-RealWindow 'statements' $stmtShot }
 Check 'real-window-statements' ($stmtOk -and (Test-Path $stmtShot)) $stmtShot
 
+$salesShot = Join-Path $OutDir '07_sales_list_real_window.png'
+$salesOk = $false
+if ((Test-Path $fixtureDb) -and (Test-Path $exePath)) { $salesOk = Capture-RealWindow 'sales-list' $salesShot }
+Check 'real-window-sales-list' ($salesOk -and (Test-Path $salesShot)) $salesShot
+
+$treasShot = Join-Path $OutDir '08_treasury_real_window.png'
+$treasOk = $false
+if ((Test-Path $fixtureDb) -and (Test-Path $exePath)) { $treasOk = Capture-RealWindow 'treasury' $treasShot }
+Check 'real-window-treasury' ($treasOk -and (Test-Path $treasShot)) $treasShot
+
 
 $unins = Join-Path $appDir 'unins000.exe'
 Check 'uninstaller-exe' (Test-Path $unins) $unins

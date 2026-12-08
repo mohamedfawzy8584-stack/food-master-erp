@@ -230,10 +230,27 @@ public static class ScreenshotRunner
     /// <summary>
     /// يرسم أي عنصر داخل جذر ثابت المقاس اتجاهه LTR (والمحتوى نفسه RTL)، ثم يحفظ PNG.
     /// </summary>
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject node)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(node);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(node, i);
+            yield return child;
+            foreach (var grand in Descendants(child)) yield return grand;
+        }
+    }
+
     private static RenderTargetBitmap RenderRoot(Border root, string path, int w, int h)
     {
         root.Measure(new Size(w, h));
         root.Arrange(new Rect(0, 0, w, h));
+        root.UpdateLayout();
+        Pump();
+
+        // نفس تنظيف منتقي التاريخ اللي بيحصل في النافذة الحقيقية، عشان اللقطة تشبه الشاشة فعلاً
+        foreach (var dp in Descendants(root).OfType<System.Windows.Controls.DatePicker>().ToList())
+            FoodMasterERP.App.Ui.Ui.CleanDatePicker(dp);
         root.UpdateLayout();
         Pump();
 

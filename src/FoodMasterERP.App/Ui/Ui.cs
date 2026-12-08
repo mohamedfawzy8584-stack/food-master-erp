@@ -144,46 +144,40 @@ public static class Ui
         var d = new DatePicker { Width = width, Margin = new Thickness(0, 0, 8, 0), FontFamily = Theme.Font };
         // قالب التاريخ الافتراضي بيرسم أيقونة تقويم بتطلع أرقام غريبة مع الخط العربي فوق التاريخ،
         // فبنستبدلها بسهم صغير ونظبط مساحة النص.
-        // القالب الافتراضي بيرسم أيقونة تقويم فيها رقم "15" فوق التاريخ. بنستبدل ستايل الزر بستايل بسيط
-        // من غير ما نلمس القالب نفسه — عشان يتحسب وقت الرسم حتى في اللقطات اللي مش في نافذة حقيقية.
-        var buttonTemplate = new ControlTemplate(typeof(Button));
-        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
-        presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-        presenter.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-        buttonTemplate.VisualTree = presenter;
-        var buttonStyle = new Style(typeof(Button));
-        buttonStyle.Setters.Add(new Setter(Control.TemplateProperty, buttonTemplate));
-        buttonStyle.Setters.Add(new Setter(Control.FontSizeProperty, 11.0));
-        buttonStyle.Setters.Add(new Setter(Control.ForegroundProperty, Theme.Muted));
-        buttonStyle.Setters.Add(new Setter(ContentControl.ContentProperty, "▾"));
-        d.Resources["CalendarButtonStyle"] = buttonStyle;
+        d.Loaded += (_, _) => CleanDatePicker(d);
+        return d;
+    }
 
-        d.Loaded += (_, _) =>
+    /// <summary>
+    /// قالب منتقي التاريخ الافتراضي بيرسم أيقونة تقويم فيها رقم "15" فوق التاريخ.
+    /// بنستبدل زر التقويم بسهم صغير، وبنظبط مساحة النص. الدالة بتتنادى من النافذة ومن هارنس اللقطات
+    /// عشان الشكل يبقى واحد في الاتنين.
+    /// </summary>
+    public static void CleanDatePicker(DatePicker d)
+    {
+        try
         {
-            if (d.Template.FindName("PART_Button", d) is Button b)
+            if (d.Template?.FindName("PART_Button", d) is Button b)
             {
+                var content = new FrameworkElementFactory(typeof(ContentPresenter));
+                content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+                content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
                 b.Content = new TextBlock
                 {
                     Text = "▾", FontSize = 11, Foreground = Theme.Muted, FontFamily = Theme.Font,
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
                 };
-                b.Width = 22;
-                // قالب الزر الافتراضي بيرسم أيقونة تقويم فيها رقم "15" فوق التاريخ، فبنستبدله بعرض المحتوى بس
-                var content = new FrameworkElementFactory(typeof(ContentPresenter));
-                content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-                content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
                 b.Template = new ControlTemplate(typeof(Button)) { VisualTree = content };
+                b.Width = 22;
             }
-            if (d.Template.FindName("PART_TextBox", d) is DatePickerTextBox tb)
+            if (d.Template?.FindName("PART_TextBox", d) is DatePickerTextBox tb)
             {
                 tb.Padding = new Thickness(8, 0, 0, 0);
                 tb.VerticalContentAlignment = VerticalAlignment.Center;
                 tb.FontFamily = Theme.Font;
             }
-        };
-        if (DateTime.TryParse(date, out var dt)) d.SelectedDate = dt;
-        else d.SelectedDate = DateTime.Today;
-        return d;
+        }
+        catch { /* لو القالب اتغيّر في إصدار ويندوز تاني، منكسرش الشاشة */ }
     }
 
     public static FrameworkElement Field(string label, UIElement input, double labelWidth = 90)
@@ -239,15 +233,19 @@ public static class Ui
         cellStyle.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
         cellStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(4, 2, 4, 2)));
 
+        // قاعدة: مفيش عمود ينضغط لصفر. العمود النصي (النجمة) له حد أدنى، والباقي بحدوده
+        g.MinColumnWidth = 64;
         foreach (var (header, path, width) in cols)
         {
-            g.Columns.Add(new DataGridTextColumn
+            var col = new DataGridTextColumn
             {
                 Header = header,
                 Binding = new Binding(path),
                 Width = width > 0 ? new DataGridLength(width) : new DataGridLength(1, DataGridLengthUnitType.Star),
                 CellStyle = cellStyle
-            });
+            };
+            col.MinWidth = width > 0 ? Math.Max(64, width) : 150;
+            g.Columns.Add(col);
         }
         g.ItemsSource = items;
         return g;
