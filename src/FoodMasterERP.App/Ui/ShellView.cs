@@ -148,8 +148,10 @@ public sealed class ShellView : Grid
         public string Title = "";
         public readonly List<(string Key, string Label)> Items = new();
         public StackPanel Panel = new();
+        public StackPanel LegacyPanel = new();
         public TextBlock Chevron = new();
         public Button Header = new();
+        public readonly List<(string Key, string Label)> Legacy = new();
     }
 
     private readonly List<NavGroup> _groups = new();
@@ -157,16 +159,30 @@ public sealed class ShellView : Grid
     /// <summary>قائمة الشاشات بسبع مجموعات زي النموذج المعتمد، وكل مجموعة بتفتح وتقفل.</summary>
     private void BuildNav()
     {
-        AddGroup("البيع", ("sales-new", "فاتورة بيع جديدة"), ("sales-list", "فواتير البيع"), ("sales-returns", "مرتجع بيع"), ("quotes", "عروض الأسعار"));
-        AddGroup("الشراء", ("purchase-new", "فاتورة شراء"), ("purchase-list", "فواتير الشراء"), ("purchase-returns", "مرتجع شراء"), ("purchase-orders", "أوامر الشراء"), ("suppliers", "الموردين"));
-        AddGroup("المخزون", ("products", "الأصناف"), ("stock", "المخازن"), ("itemcard", "حركة المخزون"), ("transfer", "تحويل بين المخازن"), ("adjust", "الجرد والتسويات"), ("lookups", "التصنيفات والوحدات"));
-        AddGroup("العملاء", ("customers", "العملاء"), ("statements", "كشف حساب عميل"));
-        AddGroup("الحسابات", ("receipt", "سند قبض"), ("payment", "سند صرف"), ("accounts", "الخزنة"));
-        AddGroup("التقارير", ("reports", "التقارير"));
-        AddGroup("الإدارة", ("settings", "الإعدادات"), ("users", "المستخدمون"), ("audit", "سجل التدقيق"));
+        AddGroup("البيع",
+            new[] { ("sales-new", "فاتورة بيع جديدة"), ("sales-list", "فواتير البيع"), ("sales-returns", "مرتجع بيع") },
+            new[] { ("quotes", "عروض الأسعار") });
+        AddGroup("الشراء",
+            new[] { ("purchase-new", "فاتورة شراء"), ("purchase-list", "فواتير الشراء"), ("suppliers", "الموردين") },
+            new[] { ("purchase-returns", "مرتجع شراء"), ("purchase-orders", "أوامر الشراء") });
+        AddGroup("المخزون",
+            new[] { ("products", "الأصناف"), ("stock", "المخازن"), ("itemcard", "حركة المخزون") },
+            new[] { ("transfer", "تحويل بين المخازن"), ("adjust", "الجرد والتسويات"), ("lookups", "التصنيفات والوحدات") });
+        AddGroup("العملاء",
+            new[] { ("customers", "العملاء"), ("statements", "كشف حساب عميل") },
+            Array.Empty<(string, string)>());
+        AddGroup("الحسابات",
+            new[] { ("receipt", "سند قبض"), ("payment", "سند صرف"), ("accounts", "الخزنة") },
+            new[] { ("treasury", "الخزائن والبنوك"), ("cash", "المقبوضات والمدفوعات") });
+        AddGroup("التقارير",
+            new[] { ("reports", "التقارير") },
+            Array.Empty<(string, string)>());
+        AddGroup("الإدارة",
+            new[] { ("settings", "الإعدادات"), ("users", "المستخدمون") },
+            new[] { ("audit", "سجل التدقيق") });
     }
 
-    private void AddGroup(string title, params (string Key, string Label)[] items)
+    private void AddGroup(string title, (string Key, string Label)[] items, (string Key, string Label)[] legacy)
     {
         var g = new NavGroup { Title = title };
         var chevron = new TextBlock
@@ -193,9 +209,47 @@ public sealed class ShellView : Grid
         g.Panel = new StackPanel { Visibility = Visibility.Collapsed };
         foreach (var it in items)
         {
-            g.Items.Add((it.Key, it.Label));
+            g.Items.Add(it);
             AddItem(g.Panel, it.Key, it.Label);
         }
+
+        if (legacy.Length > 0)
+        {
+            var legacyChevron = new TextBlock
+            {
+                Text = "▸", Foreground = Theme.B(0x8F, 0xA3, 0xBA), FontSize = 9.5, FontFamily = Theme.Font,
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0)
+            };
+            var legacyHead = new StackPanel { Orientation = Orientation.Horizontal };
+            legacyHead.Children.Add(legacyChevron);
+            legacyHead.Children.Add(new TextBlock
+            {
+                Text = "أدوات إضافية", Foreground = Theme.B(0x9F, 0xB0, 0xC4), FontSize = 11.5,
+                FontFamily = Theme.Font, VerticalAlignment = VerticalAlignment.Center
+            });
+            g.LegacyPanel = new StackPanel { Visibility = Visibility.Collapsed };
+            var toggle = new Button
+            {
+                Content = legacyHead, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+                HorizontalContentAlignment = HorizontalAlignment.Right, Padding = new Thickness(12, 5, 14, 5),
+                Cursor = System.Windows.Input.Cursors.Hand, Template = NavButtonTemplate(), FontFamily = Theme.Font,
+                Margin = new Thickness(0, 2, 0, 0)
+            };
+            toggle.Click += (_, _) =>
+            {
+                var open = g.LegacyPanel.Visibility != Visibility.Visible;
+                g.LegacyPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+                legacyChevron.Text = open ? "▾" : "▸";
+            };
+            foreach (var it in legacy)
+            {
+                g.Legacy.Add(it);
+                AddItem(g.LegacyPanel, it.Key, it.Label);
+            }
+            g.Panel.Children.Add(toggle);
+            g.Panel.Children.Add(g.LegacyPanel);
+        }
+
         _nav.Children.Add(header);
         _nav.Children.Add(g.Panel);
         _groups.Add(g);
@@ -314,12 +368,16 @@ public sealed class ShellView : Grid
         foreach (var g in _groups)
         {
             var hits = g.Items.Where(i => i.Label.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
-            g.Header.Visibility = hits.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            g.Panel.Visibility = hits.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            g.Chevron.Text = hits.Count > 0 ? "▾" : "▸";
-            foreach (var (key, _) in g.Items)
+            var legacyHits = g.Legacy.Where(i => i.Label.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+            var any = hits.Count > 0 || legacyHits.Count > 0;
+            g.Header.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+            g.Panel.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+            g.Chevron.Text = any ? "▾" : "▸";
+            if (g.Legacy.Count > 0) g.LegacyPanel.Visibility = legacyHits.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var (key, _) in g.Items.Concat(g.Legacy))
                 if (_navButtons.TryGetValue(key, out var b))
-                    b.Visibility = hits.Any(h => h.Key == key) ? Visibility.Visible : Visibility.Collapsed;
+                    b.Visibility = hits.Any(h => h.Key == key) || legacyHits.Any(h => h.Key == key)
+                        ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 
