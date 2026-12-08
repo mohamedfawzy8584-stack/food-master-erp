@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using FoodMasterERP.Core;
 
 // هارنس اختبارات قبول حقيقية: يشتغل على قاعدة SQLite فعلية ويطبع PASS/FAIL لكل حالة.
@@ -220,6 +221,90 @@ Check("سجل التدقيق يحتوي ترحيل وإلغاء", audit.Any(a =>
 // ---------------- حدود الائتمان ----------------
 var warn = docs.CreditLimitWarning("Customer", custId, 99999900);
 Check("تنبيه تجاوز حد الائتمان", warn != null);
+
+
+// ---------------- الترقية والتشغيل على قاعدة فاضية ----------------
+// قاعدة قديمة فيها CompanySettings بدون أعمدة DateFormat وInvoiceFooterNote (سبب خطأ التشغيل على جهاز المستخدم).
+var legacyFile = Path.Combine(Path.GetTempPath(), "fm-legacy-" + Guid.NewGuid().ToString("N") + ".db");
+using (var lc = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = legacyFile }.ToString()))
+{
+    lc.Open();
+    using var c1 = lc.CreateCommand();
+    c1.CommandText = @"
+CREATE TABLE CompanySettings(
+  Id INTEGER PRIMARY KEY CHECK(Id=1),
+  CompanyName TEXT NOT NULL DEFAULT '',
+  LogoPath TEXT NOT NULL DEFAULT '',
+  Address TEXT NOT NULL DEFAULT '',
+  Phone TEXT NOT NULL DEFAULT '',
+  TaxNumber TEXT NOT NULL DEFAULT '',
+  CurrencyCode TEXT NOT NULL DEFAULT 'EGP',
+  TaxEnabled INTEGER NOT NULL DEFAULT 0,
+  DefaultTaxRate REAL NOT NULL DEFAULT 0,
+  AllowNegativeStock INTEGER NOT NULL DEFAULT 0,
+  ExpiryAlertDays INTEGER NOT NULL DEFAULT 30,
+  CostingMethod TEXT NOT NULL DEFAULT 'WeightedAverage',
+  BackupPath TEXT NOT NULL DEFAULT ''
+);
+INSERT INTO CompanySettings(Id,CompanyName,Phone) VALUES(1,'شركة قديمة','01000000000');";
+    c1.ExecuteNonQuery();
+}
+var legacyDb = new Db(legacyFile);
+legacyDb.Initialize();
+var legacyMd = new MasterData(legacyDb);
+var legacySt = legacyMd.Settings();
+Check("ترقية قاعدة قديمة: عمود DateFormat أُضيف", legacySt.DateFormat == "yyyy-MM-dd", legacySt.DateFormat);
+Check("ترقية قاعدة قديمة: عمود InvoiceFooterNote أُضيف", legacySt.InvoiceFooterNote == "");
+Check("ترقية قاعدة قديمة: البيانات القديمة محفوظة", legacySt.CompanyName == "شركة قديمة" && legacySt.Phone == "01000000000", legacySt.CompanyName);
+legacySt.DateFormat = "dd/MM/yyyy";
+legacyMd.SaveSettings(legacySt);
+Check("ترقية قاعدة قديمة: الحفظ بعد الترقية", legacyMd.Settings().DateFormat == "dd/MM/yyyy");
+legacyDb.Initialize();
+Check("ترقية قاعدة قديمة: إعادة التهيئة آمنة (idempotent)", legacyMd.Settings().DateFormat == "dd/MM/yyyy");
+
+// تشغيل كامل على قاعدة فاضية جديدة: نفس مسار بدء البرنامج + كل استعلامات التهيئة.
+var freshFile = Path.Combine(Path.GetTempPath(), "fm-fresh-" + Guid.NewGuid().ToString("N") + ".db");
+var freshDb = new Db(freshFile);
+freshDb.Initialize();
+var fmd = new MasterData(freshDb);
+var finv = new Inventory(freshDb);
+var fdocs = new Documents(freshDb, fmd, finv);
+var ftr = new Treasury(freshDb, fmd);
+var frep = new Reports(freshDb, finv, ftr, fmd);
+var fdash = new Dashboard(freshDb, finv, fmd);
+string startupError = "";
+try
+{
+    var fst0 = fmd.Settings();
+    var fwhList = fmd.Warehouses();
+    ftr.EnsureDefaultCashAccount();
+    var faccounts = ftr.CashAccounts();
+    var fstats = fdash.Stats();
+    frep.StockValue(null, true);
+    frep.LowStockReport();
+    frep.ExpiryReport(fst0.ExpiryAlertDays);
+    frep.SalesSummary("2026-12-01", "2026-12-31");
+    frep.SalesDetails("2026-12-01", "2026-12-31", null, null);
+    frep.SalesByProduct("2026-12-01", "2026-12-31");
+    frep.SalesByCustomer("2026-12-01", "2026-12-31");
+    frep.PurchasesDetails("2026-12-01", "2026-12-31", null);
+    frep.PurchasesBySupplier("2026-12-01", "2026-12-31");
+    frep.StockMovements("2026-12-01", "2026-12-31", null);
+    frep.Aging("Customer");
+    frep.UnpaidInvoices("Supplier");
+    frep.PaymentsReport(null, "2026-12-01", "2026-12-31");
+    frep.ExpensesReport("2026-12-01", "2026-12-31");
+    frep.ProfitEstimate("2026-12-01", "2026-12-31");
+    frep.AuditReport(100);
+    fdocs.List("SalesInvoice", null, null, null);
+    fmd.Sequences();
+    fmd.Parties("Customer", null, false);
+}
+catch (Exception ex)
+{
+    startupError = ex.GetType().Name + ": " + ex.Message;
+}
+Check("قاعدة فاضية جديدة: كل استعلامات التهيئة والبدء تعمل", startupError == "", startupError);
 
 Console.WriteLine();
 Console.WriteLine($"النتيجة: نجح {pass} / فشل {fail}");
