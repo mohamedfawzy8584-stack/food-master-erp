@@ -126,6 +126,99 @@ public static class PrintService
         return flow;
     }
 
+
+    /// <summary>ورقة A5 (148×210 مم) لفاتورة البيع — دي الورقة اللي بتطلع في المحل.</summary>
+    public static FlowDocument BuildA5(Document doc, List<DocumentItem> items, CompanySettings c, long? balanceAfterMinor = null)
+    {
+        var flow = NewDoc(10);
+        flow.PagePadding = new Thickness(22);
+        flow.PageWidth = 148 * 96 / 25.4;
+        flow.PageHeight = 210 * 96 / 25.4;
+        flow.ColumnWidth = flow.PageWidth;
+
+        flow.Blocks.Add(P(string.IsNullOrWhiteSpace(c.CompanyName) ? "FOOD MASTER ERP" : c.CompanyName, 15, true, Theme.Navy, TextAlignment.Center));
+        var contact = (string.IsNullOrWhiteSpace(c.Address) ? "" : c.Address)
+                      + (string.IsNullOrWhiteSpace(c.Phone) ? "" : (string.IsNullOrWhiteSpace(c.Address) ? "" : " — ") + "هاتف: " + c.Phone);
+        if (contact.Length > 0) flow.Blocks.Add(P(contact, 9, false, Theme.Muted, TextAlignment.Center));
+        if (!string.IsNullOrWhiteSpace(c.TaxNumber)) flow.Blocks.Add(P("الرقم الضريبي: " + c.TaxNumber, 9, false, Theme.Muted, TextAlignment.Center));
+        flow.Blocks.Add(P(doc.TypeText + " رقم " + doc.DocumentNo, 12, true, Theme.Text, TextAlignment.Center));
+
+        var info = new Table { CellSpacing = 0, Margin = new Thickness(0, 6, 0, 6) };
+        info.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+        info.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+        var ig = new TableRowGroup();
+        var r1 = new TableRow();
+        r1.Cells.Add(new TableCell(new Paragraph(new Run("التاريخ: " + doc.DocumentDate)) { FontSize = 9.5 }));
+        r1.Cells.Add(new TableCell(new Paragraph(new Run("المخزن: " + doc.WarehouseName)) { FontSize = 9.5 }));
+        ig.Rows.Add(r1);
+        var r2 = new TableRow();
+        r2.Cells.Add(new TableCell(new Paragraph(new Run((Documents.IsSale(doc.Type) ? "العميل: " : "المورد: ") + doc.PartyName)) { FontSize = 9.5, FontWeight = FontWeights.Bold }));
+        r2.Cells.Add(new TableCell(new Paragraph(new Run(string.IsNullOrWhiteSpace(doc.DueDate) ? "" : "الاستحقاق: " + doc.DueDate)) { FontSize = 9.5 }));
+        ig.Rows.Add(r2);
+        info.RowGroups.Add(ig);
+        flow.Blocks.Add(info);
+
+        var table = new Table { CellSpacing = 0, BorderBrush = Theme.Line, BorderThickness = new Thickness(0.5) };
+        foreach (var w in new[] { 3.0, 0.9, 0.9, 1.0, 1.1 })
+            table.Columns.Add(new TableColumn { Width = new GridLength(w, GridUnitType.Star) });
+        var head = new TableRowGroup();
+        var hr = new TableRow { Background = Theme.Navy };
+        foreach (var h in new[] { "الصنف", "الكمية", "الوحدة", "السعر", "الإجمالي" })
+            hr.Cells.Add(new TableCell(new Paragraph(new Run(h)) { FontSize = 8.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White }));
+        head.Rows.Add(hr);
+        table.RowGroups.Add(head);
+        var body = new TableRowGroup();
+        foreach (var it in items)
+        {
+            var row = new TableRow();
+            foreach (var cell in new[] { it.ProductName, it.Qty.ToString("0.###"), it.UnitName, it.UnitPriceText, it.LineTotalText })
+                row.Cells.Add(new TableCell(new Paragraph(new Run(cell)) { FontSize = 8.5 }));
+            body.Rows.Add(row);
+        }
+        table.RowGroups.Add(body);
+        flow.Blocks.Add(table);
+
+        void Line(string label, string value, bool bold = false, Brush? color = null)
+        {
+            var par = new Paragraph { TextAlignment = TextAlignment.Left, Margin = new Thickness(0, 0, 0, 2) };
+            par.Inlines.Add(new Run(label + "  ") { FontSize = bold ? 11 : 9.5, Foreground = bold ? Theme.Navy : Theme.Muted });
+            par.Inlines.Add(new Run(value + " " + c.CurrencyCode) { FontSize = bold ? 12 : 9.5, FontWeight = bold ? FontWeights.Bold : FontWeights.Normal, Foreground = color ?? Theme.Text });
+            flow.Blocks.Add(par);
+        }
+
+        Line("الإجمالي قبل الخصم", doc.SubtotalText);
+        if (doc.DiscountTotalMinor != 0) Line("الخصم", doc.DiscountText);
+        if (doc.TaxTotalMinor != 0) Line("الضريبة", doc.TaxText);
+        Line("الصافي", doc.GrandTotalText, true, Theme.Green);
+        Line("المدفوع", doc.PaidText);
+        Line("المتبقي", doc.RemainingText);
+        if (balanceAfterMinor.HasValue && balanceAfterMinor.Value > 0)
+            Line("الرصيد بعد الفاتورة", Money.Text(balanceAfterMinor.Value), true, Theme.Navy);
+        if (!string.IsNullOrWhiteSpace(doc.Notes)) flow.Blocks.Add(P("ملاحظات: " + doc.Notes, 8.5, false, Theme.Muted));
+        if (!string.IsNullOrWhiteSpace(c.InvoiceFooterNote))
+            flow.Blocks.Add(P(c.InvoiceFooterNote, 8.5, false, Theme.Muted, TextAlignment.Center));
+        flow.Blocks.Add(P("شكراً لتعاملكم معانا", 9, false, Theme.Muted, TextAlignment.Center));
+        return flow;
+    }
+
+    public static void PrintA5(Document doc, List<DocumentItem> items, CompanySettings c)
+    {
+        var dialog = new PrintDialog();
+        var ticket = dialog.PrintTicket;
+        if (ticket != null)
+        {
+            ticket.PageMediaSize = new System.Printing.PageMediaSize(System.Printing.PageMediaSizeName.ISOA5);
+            ticket.PageOrientation = System.Printing.PageOrientation.Portrait;
+        }
+        if (dialog.ShowDialog() != true) return;
+        var flow = BuildA5(doc, items, c);
+        flow.PageWidth = dialog.PrintableAreaWidth;
+        flow.ColumnWidth = dialog.PrintableAreaWidth;
+        flow.PageHeight = dialog.PrintableAreaHeight;
+        var paginator = ((IDocumentPaginatorSource)flow).DocumentPaginator;
+        dialog.PrintDocument(paginator, "FOOD MASTER ERP - " + doc.DocumentNo);
+    }
+
     private static FlowDocument BuildTable(ReportTable t, CompanySettings c)
     {
         var flow = NewDoc(9);

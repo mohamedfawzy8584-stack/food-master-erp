@@ -416,6 +416,42 @@ Throws("بيع نصف كرتونة مرفوض", () => docs.Save(
 var cartonSaleId = docs.Save(new Document { Type = "SalesInvoice", DocumentDate = "2026-12-07", PartyId = custId, WarehouseId = wh1 },
     new List<DocumentLine> { new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = cartonId, UnitName = "كرتونة", FactorToBase = 12, Qty = 1, UnitPriceMinor = 14000 } }, true);
 Check("بيع كرتونة كاملة مسموح", cartonSaleId > 0);
+// ---------------- مسار البيع الكامل زي الشاشة: صنف ← كراتين كاملة ← حفظ ← طباعة ----------------
+{
+    var pathBefore = inv.QtyOnHand(pid, wh1);
+    var pathLines = new List<DocumentLine>
+    {
+        new() { ProductId = pid, ProductCode = "P001", ProductName = "تونة 140 جم", UnitId = cartonId, UnitName = "كرتونة", FactorToBase = 12, Qty = 3, UnitPriceMinor = 14000 }
+    };
+    var pathDoc = new Document { Type = "SalesInvoice", DocumentDate = "2026-12-07", PartyType = "Customer", PartyId = custId, WarehouseId = wh1 };
+    Documents.ComputeTotals(pathDoc, pathLines);
+    var pathId = docs.Save(pathDoc, pathLines, true);
+    Check("مسار البيع: 3 كرتونات كاملة اتحفظت وترحّلت", pathId > 0);
+    var pathItems = docs.Items(pathId);
+    Check("مسار البيع: البند محفوظ بالكرتونة (3 × 12)", pathItems.Count == 1 && pathItems[0].Qty == 3 && pathItems[0].FactorToBase == 12 && pathItems[0].UnitName == "كرتونة");
+    Check("مسار البيع: المخزون اتخصم 36 وحدة", inv.QtyOnHand(pid, wh1) == pathBefore - 36);
+    var pathSaved = docs.Get(pathId)!;
+    var pathPdf = Path.Combine(outDir, "sale-a5-proof.pdf");
+    PdfExporter.Invoice(pathSaved, pathItems, md.Settings(), pathPdf);
+    var pathPdfLen = new FileInfo(pathPdf).Length;
+    Check("مسار البيع: ورقة الطباعة/PDF اتصدرت", pathPdfLen > 1000, pathPdfLen + " بايت");
+    Check("مسار البيع: نص المتاح بالكرتونة صح", Carton.Text(36, 12, "قطعة") == "3 كرتونة", Carton.Text(36, 12, "قطعة"));
+
+    var pathLoadProduct = md.GetProduct(pid)!;
+    pathLoadProduct.LoadCartons = 10;
+    md.SaveProduct(pathLoadProduct, md.ProductUnits(pid));
+    // نشترى 10 كراتين الأول، عشان البيع بالحمولة يبقى على رصيد حقيقي
+    docs.Save(new Document { Type = "PurchaseInvoice", DocumentDate = "2026-12-07", PartyId = suppId, WarehouseId = wh1 },
+        new List<DocumentLine> { new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = cartonId, UnitName = "كرتونة", FactorToBase = 12, Qty = 10, UnitPriceMinor = 8000 } }, true);
+    var pathLoads = Carton.LoadsToCartons(1, md.GetProduct(pid)!.LoadCartons);
+    var pathLoadLine = new List<DocumentLine>
+    {
+        new() { ProductId = pid, ProductName = "تونة 140 جم", UnitId = cartonId, UnitName = "كرتونة", FactorToBase = 12, Qty = pathLoads, UnitPriceMinor = 14000 }
+    };
+    var pathLoadId = docs.Save(new Document { Type = "SalesInvoice", DocumentDate = "2026-12-07", PartyType = "Customer", PartyId = custId, WarehouseId = wh1 }, pathLoadLine, true);
+    Check("مسار البيع: البيع بحمولة (1 = 10 كرتونة) اتحفظ ككراتين كاملة", pathLoadId > 0 && pathLoads == 10);
+}
+
 var afterCarton = md.Settings();
 afterCarton.SellLooseAllowed = true;
 md.SaveSettings(afterCarton);

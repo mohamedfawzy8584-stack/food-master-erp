@@ -117,6 +117,15 @@ public static class ScreenshotRunner
         TryWindowContent(root, () => new ReportWindow(services.Reports.StockValue(null, true), services.Settings),
             "report-preview", Path.Combine(outDir, $"{index:00}_report-preview.png"), w, h, written, failures);
 
+        // معاينة A5 لفاتورة حقيقية مرحّلة (لو فيه واحدة في قاعدة البيانات اللي بنشتغل عليها).
+        var sample = services.Docs.List("SalesInvoice", "Posted", null, null, null, null, null, null, 1).FirstOrDefault();
+        if (sample != null)
+        {
+            index++;
+            TryWindowContent(root, () => new A5PreviewWindow(services, sample, services.Docs.Items(sample.Id)),
+                "a5-preview", Path.Combine(outDir, $"{index:00}_a5-preview.png"), w, h, written, failures);
+        }
+
         var manifest = new List<string>
         {
             "FOOD MASTER ERP - لقطات الشاشة",

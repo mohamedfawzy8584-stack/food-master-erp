@@ -7,7 +7,7 @@ public static class PageMap
     public static PageBase? Create(string key, AppServices s, ShellView shell) => key switch
     {
         "dashboard" => new DashboardPage(s, shell),
-        "sales-new" => new InvoicePage(s, shell, "SalesInvoice"),
+        "sales-new" => new SalePage(s, shell),
         "purchase-new" => new InvoicePage(s, shell, "PurchaseInvoice"),
         "sales-returns" => new InvoicePage(s, shell, "SalesReturn"),
         "purchase-returns" => new InvoicePage(s, shell, "PurchaseReturn"),
