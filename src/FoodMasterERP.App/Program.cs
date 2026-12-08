@@ -42,6 +42,17 @@ public static class Program
             db = new Db();
             db.Initialize();
             var services = new AppServices(db);
+
+            // مسار الاستعادة المحلي لو نسيت كلمة مرور مدير النظام.
+            if (args.Length > 0 && args[0] == "--reset-admin-password")
+            {
+                services.Users.EnsureAdmin();
+                var reset = new ResetPasswordWindow(services);
+                return reset.ShowDialog() == true ? 0 : 2;
+            }
+
+            services.Users.EnsureAdmin();
+
             if (!services.Md.Warehouses().Any() || string.IsNullOrWhiteSpace(services.Settings.CompanyName))
             {
                 var setup = new FirstRunWindow(services);
@@ -52,6 +63,17 @@ public static class Program
                 }
                 services.ReloadSettings();
             }
+            if (services.Users.LoginEnabled && services.Users.CanSignIn())
+            {
+                var login = new LoginWindow(services);
+                if (login.ShowDialog() != true || login.User == null)
+                {
+                    app.Shutdown();
+                    return 0;
+                }
+                services.CurrentUser = login.User;
+            }
+
             var win = new MainWindow(services);
             app.MainWindow = win;
             app.Run(win);
