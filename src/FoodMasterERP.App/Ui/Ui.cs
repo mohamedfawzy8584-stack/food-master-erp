@@ -144,6 +144,20 @@ public static class Ui
         var d = new DatePicker { Width = width, Margin = new Thickness(0, 0, 8, 0), FontFamily = Theme.Font };
         // قالب التاريخ الافتراضي بيرسم أيقونة تقويم بتطلع أرقام غريبة مع الخط العربي فوق التاريخ،
         // فبنستبدلها بسهم صغير ونظبط مساحة النص.
+        // القالب الافتراضي بيرسم أيقونة تقويم فيها رقم "15" فوق التاريخ. بنستبدل ستايل الزر بستايل بسيط
+        // من غير ما نلمس القالب نفسه — عشان يتحسب وقت الرسم حتى في اللقطات اللي مش في نافذة حقيقية.
+        var buttonTemplate = new ControlTemplate(typeof(Button));
+        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+        presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        presenter.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+        buttonTemplate.VisualTree = presenter;
+        var buttonStyle = new Style(typeof(Button));
+        buttonStyle.Setters.Add(new Setter(Control.TemplateProperty, buttonTemplate));
+        buttonStyle.Setters.Add(new Setter(Control.FontSizeProperty, 11.0));
+        buttonStyle.Setters.Add(new Setter(Control.ForegroundProperty, Theme.Muted));
+        buttonStyle.Setters.Add(new Setter(ContentControl.ContentProperty, "▾"));
+        d.Resources["CalendarButtonStyle"] = buttonStyle;
+
         d.Loaded += (_, _) =>
         {
             if (d.Template.FindName("PART_Button", d) is Button b)
@@ -266,14 +280,21 @@ public static class Ui
         stack.Children.Add(T(title, 19, true, Theme.Navy));
         if (!string.IsNullOrEmpty(subtitle)) stack.Children.Add(T(subtitle, 11.5, false, Theme.Muted));
         var grid = new System.Windows.Controls.Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        // عمود العنوان له حد أدنى: على شاشة 1024 كان بيتملّي صفر والعنوان يختفي والكارت ينزل بره الشاشة
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 260 });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         System.Windows.Controls.Grid.SetColumn(stack, 0);
         grid.Children.Add(stack);
         if (actions != null)
         {
-            System.Windows.Controls.Grid.SetColumn(actions, 1);
-            grid.Children.Add(actions);
+            // الفلاتر تلتف على سطرين بدل ما تزق العنوان بره الشاشة
+            var wrap = actions as System.Windows.Controls.WrapPanel ?? new System.Windows.Controls.WrapPanel
+            {
+                Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left
+            };
+            if (!ReferenceEquals(wrap, actions)) wrap.Children.Add(actions);
+            System.Windows.Controls.Grid.SetColumn(wrap, 1);
+            grid.Children.Add(wrap);
         }
         return new Border { Margin = new Thickness(0, 0, 0, 10), Child = grid };
     }
