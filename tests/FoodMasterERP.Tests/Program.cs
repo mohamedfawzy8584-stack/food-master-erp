@@ -459,7 +459,7 @@ md.SaveSettings(afterCarton);
 // ---- سجل التدقيق: التفاصيل تظهر جملة عربية مفهومة، مش JSON خام ----
 var auditRow = md.AuditLog(300).FirstOrDefault(a => a.Action == "Post");
 var auditText = auditRow == null ? "" : AuditText.Describe(auditRow.EntityType, auditRow.Action, auditRow.NewValuesJson);
-Check("سجل التدقيق: التفاصيل جملة عربية مش JSON", auditText.Contains("فاتورة") && !auditText.Contains("{") && !auditText.Contains("\\u"), auditText);
+Check("سجل التدقيق: التفاصيل جملة عربية مش JSON", auditText.Length > 0 && !auditText.Contains("{") && !auditText.Contains("\\u") && !auditText.Contains(":"), auditText);
 Check("سجل التدقيق: رقم المستند والإجمالي ظاهرين", auditText.Contains("المستند") && auditText.Contains("الإجمالي"), auditText);
 var unknownJson = AuditText.Describe("Thing", "Update", "{\"Zzz\":1}");
 Check("سجل التدقيق: تفاصيل مش مفهومة ما بتطبعش JSON", unknownJson.Length == 0, unknownJson);

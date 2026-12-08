@@ -13,7 +13,7 @@ namespace FoodMasterERP.Core;
 public static class AuditText
 {
     const int MaxParts = 3;
-    const int MaxChars = 58;
+    const int MaxChars = 38;
 
     public static string Describe(string entityType, string action, string json)
     {

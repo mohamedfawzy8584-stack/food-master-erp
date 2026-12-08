@@ -332,31 +332,6 @@ public static class Ui
         return g;
     }
 
-    /// <summary>عمود نص طويل بيلتف على أكتر من سطر وارتفاع الصف على قد محتواه (تفاصيل سجل التدقيق).</summary>
-    public static void WrapColumn(DataGrid g, string header, string path, double minWidth = 180)
-    {
-        var dt = new DataTemplate();
-        var tb = new FrameworkElementFactory(typeof(TextBlock));
-        tb.SetBinding(TextBlock.TextProperty, new Binding(path));
-        tb.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
-        tb.SetValue(TextBlock.FontFamilyProperty, Theme.Font);
-        tb.SetValue(TextBlock.FontSizeProperty, 12);
-        tb.SetValue(TextBlock.ForegroundProperty, Theme.Text);
-        tb.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
-        tb.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
-        // ارتفاع ثابت للنص كمان: أي قياس بيعتمد على المحتوى هنا بيعمل حلقة
-        tb.SetValue(FrameworkElement.HeightProperty, 32.0);
-        tb.SetValue(FrameworkElement.MarginProperty, new Thickness(2, 2, 2, 2));
-        dt.VisualTree = tb;
-        g.Columns.Add(new DataGridTemplateColumn
-        {
-            Header = header, CellTemplate = dt, MinWidth = minWidth,
-            Width = new DataGridLength(1, DataGridLengthUnitType.Star)
-        });
-        // ارتفاع ثابت لسطرين: الارتفاع التلقائي مع عمود بيلتف بيعمل حلقة قياس بتعلّق الشاشة
-        g.RowHeight = 36;
-    }
-
     public static T? Selected<T>(DataGrid? grid) where T : class => grid?.SelectedItem as T;
 
     public static Border Kpi(string title, string value, Brush? accent = null, string? hint = null)

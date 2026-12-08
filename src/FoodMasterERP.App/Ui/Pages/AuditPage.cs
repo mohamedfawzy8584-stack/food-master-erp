@@ -41,9 +41,7 @@ public sealed class AuditPage : PageBase
         if (q.Length > 0)
             rows = rows.Where(r => (r.Entity + " " + r.EntityId.ToString() + " " + r.ActionText + " " + r.Reason + " " + r.Details)
                 .Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
-        var g = Ui.Grid(rows, ("التاريخ", "ActionDate", 140), ("الكيان", "Entity", 90), ("المعرّف", "EntityId", 70),
-            ("العملية", "ActionText", 80), ("السبب", "Reason", 150));
-        Ui.WrapColumn(g, "التفاصيل", "Details");
-        _host.Content = g;
+        _host.Content = Ui.Grid(rows, ("التاريخ", "ActionDate", 130), ("الكيان", "Entity", 80), ("المعرّف", "EntityId", 60),
+            ("العملية", "ActionText", 70), ("السبب", "Reason", 120), ("التفاصيل", "Details", 0));
     }
 }
