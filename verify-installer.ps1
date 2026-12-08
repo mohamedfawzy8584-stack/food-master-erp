@@ -105,6 +105,30 @@ function Save-Window([IntPtr]$hwnd, [string]$path) {
   } catch { return $false }
 }
 
+function Run-WithTimeout {
+  param([string]$FilePath, [string[]]$Arguments = @(), [int]$Seconds = 180, [string]$Label = 'process')
+  Write-Host ("PHASE: {0} start" -f $Label)
+  if ($Arguments -and $Arguments.Count -gt 0) {
+    $proc = Start-Process -FilePath $FilePath -ArgumentList $Arguments -PassThru
+  } else {
+    $proc = Start-Process -FilePath $FilePath -PassThru
+  }
+  $exited = $proc.WaitForExit($Seconds * 1000)
+  if (-not $exited) {
+    Write-Host ("PHASE: {0} TIMEOUT after {1}s" -f $Label, $Seconds)
+    try {
+      Get-Process -Name 'FoodMasterERP' -ErrorAction SilentlyContinue | ForEach-Object {
+        Write-Host ("STUCK-PROC pid={0} title='{1}' responding={2}" -f $_.Id, $_.MainWindowTitle, $_.Responding)
+      }
+    } catch { }
+    Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+    Get-Process -Name 'FoodMasterERP' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    return -1
+  }
+  Write-Host ("PHASE: {0} exit={1}" -f $Label, $proc.ExitCode)
+  return $proc.ExitCode
+}
+
 $desktop = [Environment]::GetFolderPath('Desktop')
 $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
 $dataRoot = Join-Path $env:LOCALAPPDATA 'FoodMasterERP'
@@ -132,8 +156,8 @@ $dbHashBefore = ''
 if ($dbExistsBefore) { $dbHashBefore = (Get-FileHash -Algorithm SHA256 -Path $dbPath).Hash }
 Check 'existing-database-before-install' $dbExistsBefore "db=$dbPath hash=$dbHashBefore"
 
-$p = Start-Process -FilePath $SetupPath -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/TASKS="desktopicon"' -Wait -PassThru
-Check 'setup-exit-code' ($p.ExitCode -eq 0) "exit=$($p.ExitCode)"
+$setupExit = Run-WithTimeout -FilePath $SetupPath -Arguments @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/TASKS="desktopicon"') -Seconds 240 -Label 'installer'
+Check 'setup-exit-code' ($setupExit -eq 0) "exit=$setupExit"
 Start-Sleep -Seconds 3
 
 Check 'installed-exe' (Test-Path $exePath) $exePath
@@ -171,16 +195,16 @@ $entryName = '-'; $entryCmd = '-'
 if ($entry) { $entryName = $entry[0].DisplayName; $entryCmd = $entry[0].UninstallString }
 Check 'uninstaller-registered' ($null -ne $entry) "DisplayName=$entryName UninstallString=$entryCmd"
 
-$self = Start-Process -FilePath $exePath -ArgumentList '--selftest' -Wait -PassThru
-Check 'installed-selftest' ($self.ExitCode -eq 0) "exit=$($self.ExitCode)"
+$selfExit = Run-WithTimeout -FilePath $exePath -Arguments @('--selftest') -Seconds 120 -Label 'installed-selftest'
+Check 'installed-selftest' ($selfExit -eq 0) "exit=$selfExit"
 
 $shots = Join-Path (Get-Location) 'installer-evidence\app-shots'
 if (Test-Path $shots) { Remove-Item -Recurse -Force $shots }
-$rs = Start-Process -FilePath $exePath -ArgumentList '--screenshots', $shots, '1366x768' -Wait -PassThru
+$rsExit = Run-WithTimeout -FilePath $exePath -Arguments @('--screenshots', $shots, '1366x768') -Seconds 420 -Label 'installed-screenshots'
 $manifest = Join-Path $shots 'manifest.txt'
 $manifestText = ''
 if (Test-Path $manifest) { $manifestText = (Get-Content $manifest -Raw) -replace "`r?`n", ' | ' }
-Check 'installed-screenshots' (($rs.ExitCode -eq 0) -and (Test-Path $manifest)) "exit=$($rs.ExitCode) manifest=$manifestText"
+Check 'installed-screenshots' (($rsExit -eq 0) -and (Test-Path $manifest)) "exit=$rsExit manifest=$manifestText"
 $dash = Get-ChildItem -Path $shots -Filter '*dashboard*.png' -ErrorAction SilentlyContinue | Select-Object -First 1
 $dashPath = 'no dashboard png'
 if ($dash) { $dashPath = $dash.FullName }
@@ -225,7 +249,7 @@ if (Test-Path $desktopLnk) {
 $unins = Join-Path $appDir 'unins000.exe'
 Check 'uninstaller-exe' (Test-Path $unins) $unins
 if (Test-Path $unins) {
-  Start-Process -FilePath $unins -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait | Out-Null
+  [void](Run-WithTimeout -FilePath $unins -Arguments @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Seconds 180 -Label 'uninstaller')
   for ($i = 0; $i -lt 120; $i++) {
     if (-not (Test-Path $appDir)) { break }
     Start-Sleep -Seconds 1
