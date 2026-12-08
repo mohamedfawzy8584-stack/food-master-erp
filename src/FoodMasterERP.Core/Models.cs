@@ -589,8 +589,8 @@ public sealed class ProductListRow
     public string CartonText => HasCarton ? Carton.Num(CartonFactor) + " " + BaseUnitName : "—";
     public string CartonPriceText => CartonPriceMinor > 0 ? Money.Text(CartonPriceMinor) : "—";
     public string CostText => Money.Text(CostMinor);
-    /// <summary>تكلفة الكرتونة = تكلفة الوحدة × عدد الوحدات فيها.</summary>
-    public long CartonCostMinor => CartonFactor > 1m ? Money.ToMinor(Money.FromMinor(CostMinor) * CartonFactor) : CostMinor;
+    /// <summary>تكلفة الكرتونة = سعر شراء وحدة الكرتونة زي ما هو (مش مضروب في عدد الوحدات تاني).</summary>
+    public long CartonCostMinor => CostMinor;
     public string CartonCostText => Money.Text(CartonCostMinor);
     public string StatusText => !IsActive ? "موقوف" : StockQty <= 0 ? "خلص" : StockQty <= MinQty ? "تحت الحد" : "طبيعي";
     public string StatusKey => !IsActive ? "off" : StockQty <= 0 ? "bad" : StockQty <= MinQty ? "late" : "ok";
