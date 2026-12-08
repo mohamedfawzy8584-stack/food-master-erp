@@ -19,6 +19,7 @@ public static class SelfTest
         var db = new Db(dbPath);
         db.Initialize();
         var services = new AppServices(db);
+        services.Users.EnsureAdmin(); // نفس اللي بيحصل عند بدء التشغيل الحقيقي: حساب مدير افتراضي واحد
 
         var win = new MainWindow(services) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = -20000 };
         var ok = true;
