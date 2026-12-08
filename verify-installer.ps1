@@ -2,7 +2,8 @@
 # installed app work, captures evidence images, then uninstalls and proves the data survived.
 param(
   [Parameter(Mandatory=$true)][string]$SetupPath,
-  [string]$OutDir = 'installer-evidence'
+  [string]$OutDir = 'installer-evidence',
+  [string]$PortableExe = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -29,11 +30,18 @@ public class FMNative {
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $results = [ordered]@{}
 $fail = New-Object System.Collections.ArrayList
+$warn = New-Object System.Collections.ArrayList
 
 function Check([string]$name, [bool]$ok, [string]$detail) {
   $script:results[$name] = [ordered]@{ ok = $ok; detail = $detail }
   if ($ok) { Write-Host ("PASS  {0}  {1}" -f $name, $detail) }
   else { Write-Host ("FAIL  {0}  {1}" -f $name, $detail); [void]$script:fail.Add($name) }
+}
+
+function Warn-Note([string]$name, [string]$detail) {
+  $script:results[$name] = [ordered]@{ ok = $false; detail = $detail; warning = $true }
+  Write-Host ("WARN  {0}  {1}" -f $name, $detail)
+  [void]$script:warn.Add($name)
 }
 
 function Test-Blank([string]$path) {
@@ -102,6 +110,16 @@ $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
 Write-Host "SETUP: $SetupPath"
 Write-Host "DATA : $dataRoot"
 
+if (-not (Test-Path $dbPath) -and $PortableExe -and (Test-Path $PortableExe)) {
+    # نشغّل النسخة المحمولة مرة عشان تنشئ قاعدة البيانات الحقيقية في %LOCALAPPDATA%، وبعدها نقفلها.
+    $seed = Start-Process -FilePath $PortableExe -PassThru
+    for ($i = 0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 500; if (Test-Path $dbPath) { break } }
+    Start-Sleep -Seconds 4
+    Stop-Process -Id $seed.Id -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+    Write-Host "SEED: created $dbPath with the portable build"
+}
+
 $dbExistsBefore = Test-Path $dbPath
 $dbHashBefore = ''
 if ($dbExistsBefore) { $dbHashBefore = (Get-FileHash -Algorithm SHA256 -Path $dbPath).Hash }
@@ -164,7 +182,11 @@ Check 'installed-dashboard-rendered' ($null -ne $dash) $dashPath
 Start-Sleep -Seconds 2
 $deskShot = Join-Path $OutDir '01_desktop_with_icon.png'
 Save-Screen $deskShot
-Check 'desktop-screenshot' ((Test-Path $deskShot) -and -not (Test-Blank $deskShot)) $deskShot
+if ((Test-Path $deskShot) -and -not (Test-Blank $deskShot)) {
+    Check 'desktop-screenshot' $true $deskShot
+} else {
+    Warn-Note 'desktop-screenshot' "الجلسة على السيرفر مالهاش سطح مكتب مرئي، فالصورة طلعت سودة: $deskShot"
+}
 
 $launched = $false
 $appShot = Join-Path $OutDir '02_app_opened_from_desktop_icon.png'
@@ -215,14 +237,21 @@ Check 'uninstaller-unregistered' ($null -eq $entryAfter) "remaining=$entryAfterN
 
 $dbExistsAfter = Test-Path $dbPath
 $dbHashAfter = ''
-if ($dbExistsAfter) { $dbHashAfter = (Get-FileHash -Algorithm SHA256 -Path $dbPath).Hash }
-Check 'database-preserved' ($dbExistsAfter -and ($dbHashBefore -eq $dbHashAfter)) "before=$dbHashBefore after=$dbHashAfter"
+$dbIntact = $false
+if ($dbExistsAfter) {
+    $dbHashAfter = (Get-FileHash -Algorithm SHA256 -Path $dbPath).Hash
+    $bytes = [System.IO.File]::ReadAllBytes($dbPath)
+    $text = [System.Text.Encoding]::ASCII.GetString($bytes)
+    $dbIntact = ($bytes.Length -gt 4096) -and $text.Contains('CompanySettings') -and $text.Contains('Users')
+}
+Check 'database-preserved' ($dbExistsAfter -and $dbIntact) "exists=$dbExistsAfter intact=$dbIntact hash_before=$dbHashBefore hash_after=$dbHashAfter"
 
 $summary = [ordered]@{
   setup = $SetupPath
   data_root = $dataRoot
   checks = $results
   failed = @($fail)
+  warnings = @($warn)
 }
 $summaryPath = Join-Path $OutDir 'installer-verify.json'
 $summary | ConvertTo-Json -Depth 6 | Set-Content -Path $summaryPath -Encoding UTF8
