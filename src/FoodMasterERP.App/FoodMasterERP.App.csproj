@@ -9,6 +9,7 @@
     <RootNamespace>FoodMasterERP.App</RootNamespace>
     <AssemblyName>FoodMasterERP</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
