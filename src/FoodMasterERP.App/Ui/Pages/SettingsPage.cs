@@ -55,8 +55,28 @@ public sealed class SettingsPage : PageBase
             Ui.Field("مجلد النسخ الاحتياطي", _backupPath),
             backupButtons, _backupHost), "النسخ الاحتياطي والاستعادة", 8);
 
+        var loginChk = Ui.Chk("طلب تسجيل الدخول عند فتح البرنامج", S.Users.LoginEnabled);
+        var loginCard = Ui.Card(Ui.Col(
+            Ui.Muted("الحساب الافتراضي: admin وبدون كلمة مرور. عيّن كلمة مرور من شاشة المستخدمين قبل التفعيل."),
+            Ui.Row(loginChk),
+            Ui.Row(
+                Ui.Btn("حفظ إعداد الدخول", () =>
+                {
+                    try
+                    {
+                        var enable = loginChk.IsChecked == true;
+                        if (enable && !S.Users.CanSignIn())
+                            throw new AppException("حدد كلمة مرور لمستخدم مفعّل من شاشة المستخدمين الأول.");
+                        S.Users.LoginEnabled = enable;
+                        Ui.Info("تم حفظ إعداد الدخول.");
+                    }
+                    catch (AppException ex) { Ui.Warn(ex.Message); loginChk.IsChecked = S.Users.LoginEnabled; }
+                }, true),
+                Ui.Btn("فتح شاشة المستخدمين", () => Shell.Navigate("users")))), "تسجيل الدخول والصلاحيات", 8);
+
         Children.Add(Ui.Scroll(Ui.Col(
             Ui.PageHeader(PageTitle, "إعدادات الشركة والترقيم والنسخ الاحتياطي"),
+            loginCard,
             company,
             Ui.Card(_seqHost, "ترقيم المستندات", 8),
             backupCard)));
