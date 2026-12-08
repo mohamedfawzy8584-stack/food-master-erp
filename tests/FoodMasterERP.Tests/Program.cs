@@ -456,6 +456,18 @@ var afterCarton = md.Settings();
 afterCarton.SellLooseAllowed = true;
 md.SaveSettings(afterCarton);
 
+// ---- سجل التدقيق: التفاصيل تظهر جملة عربية مفهومة، مش JSON خام ----
+var auditRow = md.AuditLog(300).FirstOrDefault(a => a.Action == "Post");
+var auditText = auditRow == null ? "" : AuditText.Describe(auditRow.EntityType, auditRow.Action, auditRow.NewValuesJson);
+Check("سجل التدقيق: التفاصيل جملة عربية مش JSON", auditText.Contains("فاتورة") && !auditText.Contains("{") && !auditText.Contains("\\u"), auditText);
+Check("سجل التدقيق: رقم المستند والإجمالي ظاهرين", auditText.Contains("المستند") && auditText.Contains("الإجمالي"), auditText);
+var unknownJson = AuditText.Describe("Thing", "Update", "{\"Zzz\":1}");
+Check("سجل التدقيق: تفاصيل مش مفهومة ما بتطبعش JSON", unknownJson.Length == 0, unknownJson);
+var brokenJson = AuditText.Describe("Thing", "Update", "{not json");
+Check("سجل التدقيق: JSON بايظ ما بيكسرش الشاشة", brokenJson.Length == 0, brokenJson);
+var arabicName = AuditText.Describe("Product", "Insert", "{\"Name\":\"أرز مصري 5 كجم\",\"Code\":\"1001\"}");
+Check("سجل التدقيق: الاسم العربي مقروء مش \\u0644", arabicName.Contains("أرز مصري 5 كجم") && !arabicName.Contains("\\u"), arabicName);
+
 Console.WriteLine();
 Console.WriteLine($"النتيجة: نجح {pass} / فشل {fail}");
 if (fail > 0)

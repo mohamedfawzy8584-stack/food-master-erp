@@ -204,6 +204,10 @@ public static class Ui
     static void FitColumns(DataGrid g, List<(DataGridColumn Col, double Declared)> fixedCols, List<DataGridColumn> starCols, double avail)
     {
         if (avail <= 0 || fixedCols.Count == 0) return;
+        // عمود النجمة بيمتص شريط التمرير الرأسي والحدود. لو مفيش عمود نجمة، لازم نسيب مساحة،
+        // وإلا مجموع الأعمدة يساوي العرض بالظبط ويطلع شريط تمرير أفقي (حركة المخزون على 1024)
+        if (starCols.Count == 0) avail -= 26;
+        if (avail <= 0) return;
         var starFloor = starCols.Sum(c => c.MinWidth);
         var fixedFloor = fixedCols.Sum(f => f.Col.MinWidth);
         var declared = fixedCols.Sum(f => f.Declared);
@@ -320,6 +324,27 @@ public static class Ui
         g.SizeChanged += (_, e) => FitColumns(g, fixedCols, starCols, e.NewSize.Width);
         g.ItemsSource = items;
         return g;
+    }
+
+    /// <summary>عمود نص طويل بيلتف على أكتر من سطر وارتفاع الصف على قد محتواه (تفاصيل سجل التدقيق).</summary>
+    public static void WrapColumn(DataGrid g, string header, string path, double minWidth = 180)
+    {
+        var dt = new DataTemplate();
+        var tb = new FrameworkElementFactory(typeof(TextBlock));
+        tb.SetBinding(TextBlock.TextProperty, new Binding(path));
+        tb.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+        tb.SetValue(TextBlock.FontFamilyProperty, Theme.Font);
+        tb.SetValue(TextBlock.FontSizeProperty, 12);
+        tb.SetValue(TextBlock.ForegroundProperty, Theme.Text);
+        tb.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
+        tb.SetValue(FrameworkElement.MarginProperty, new Thickness(2, 3, 2, 3));
+        dt.VisualTree = tb;
+        g.Columns.Add(new DataGridTemplateColumn
+        {
+            Header = header, CellTemplate = dt, MinWidth = minWidth,
+            Width = new DataGridLength(1, DataGridLengthUnitType.Star)
+        });
+        g.RowHeight = double.NaN;   // الصف يطول لو التفاصيل احتاجت سطرين
     }
 
     public static T? Selected<T>(DataGrid? grid) where T : class => grid?.SelectedItem as T;

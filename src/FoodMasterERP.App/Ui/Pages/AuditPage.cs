@@ -23,16 +23,27 @@ public sealed class AuditPage : PageBase
 
     private void Reload()
     {
-        var rows = S.Md.AuditLog(500, _search.Text).Select(a => new
+        var rows = S.Md.AuditLog(500, null).Select(a =>
         {
-            a.ActionDate,
-            Entity = S.Md.EntityName(a.EntityType),
-            a.EntityId,
-            a.ActionText,
-            a.Reason,
-            Details = a.NewValuesJson.Length > 120 ? a.NewValuesJson[..120] + "…" : a.NewValuesJson
+            var details = AuditText.Describe(a.EntityType, a.Action, a.NewValuesJson);
+            return new
+            {
+                a.ActionDate,
+                Entity = S.Md.EntityName(a.EntityType),
+                a.EntityId,
+                a.ActionText,
+                Reason = string.IsNullOrWhiteSpace(a.Reason) ? "—" : a.Reason,
+                Details = details.Length == 0 ? "—" : details
+            };
         }).ToList();
-        _host.Content = Ui.Grid(rows, ("التاريخ", "ActionDate", 150), ("الكيان", "Entity", 100), ("المعرّف", "EntityId", 70),
-            ("العملية", "ActionText", 90), ("السبب", "Reason", 160), ("التفاصيل", "Details", 0));
+        // البحث على النص اللي بيشوفه هو، مش على JSON فيه و بدل الحروف العربية
+        var q = _search.Text.Trim();
+        if (q.Length > 0)
+            rows = rows.Where(r => (r.Entity + " " + r.EntityId.ToString() + " " + r.ActionText + " " + r.Reason + " " + r.Details)
+                .Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+        var g = Ui.Grid(rows, ("التاريخ", "ActionDate", 140), ("الكيان", "Entity", 90), ("المعرّف", "EntityId", 70),
+            ("العملية", "ActionText", 80), ("السبب", "Reason", 150));
+        Ui.WrapColumn(g, "التفاصيل", "Details");
+        _host.Content = g;
     }
 }

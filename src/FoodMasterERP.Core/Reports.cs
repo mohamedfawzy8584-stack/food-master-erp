@@ -341,7 +341,11 @@ public sealed class Reports
         var t = Table("سجل التدقيق", "آخر " + limit + " حركة", new ReportColumn("التاريخ"), new ReportColumn("النوع"),
             new ReportColumn("الكيان"), new ReportColumn("العملية"), new ReportColumn("السبب"), new ReportColumn("التفاصيل"));
         foreach (var a in md.AuditLog(limit, search))
-            t.Rows.Add(new object?[] { a.ActionDate, md.EntityName(a.EntityType), a.EntityId, a.ActionText, a.Reason, a.NewValuesJson });
+        {
+            var details = AuditText.Describe(a.EntityType, a.Action, a.NewValuesJson);
+            t.Rows.Add(new object?[] { a.ActionDate, md.EntityName(a.EntityType), a.EntityId, a.ActionText,
+                string.IsNullOrWhiteSpace(a.Reason) ? "—" : a.Reason, details.Length == 0 ? "—" : details });
+        }
         t.Wide = true;
         return t;
     }
