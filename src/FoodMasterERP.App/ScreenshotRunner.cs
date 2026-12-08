@@ -73,6 +73,8 @@ public static class ScreenshotRunner
             try
             {
                 shell.Navigate(key);
+                var page = shell.CurrentPage ?? throw new InvalidOperationException("لم تُعرض أي شاشة");
+                if (page.Children.Count == 0) throw new InvalidOperationException("الشاشة لا تحتوي أي عناصر");
                 RenderRoot(root, Path.Combine(outDir, name), w, h);
                 written.Add(name);
             }
@@ -141,6 +143,34 @@ public static class ScreenshotRunner
         using var stream = File.Create(path);
         encoder.Save(stream);
         if (new FileInfo(path).Length < 3000) throw new InvalidOperationException("الصورة فارغة");
+        EnsureContentDrawn(rtb, w, h);
+    }
+
+    /// <summary>
+    /// يتأكد إن منطقة المحتوى فيها رسم فعلي (ألوان متعددة) وليست خلفية فاضية،
+    /// حتى لا نسلّم لقطات لشاشة بيضاء.
+    /// </summary>
+    private static void EnsureContentDrawn(RenderTargetBitmap bmp, int w, int h)
+    {
+        var stride = w * 4;
+        var pixels = new byte[stride * h];
+        bmp.CopyPixels(pixels, stride, 0);
+        var colors = new HashSet<int>();
+        var x0 = 8;
+        var x1 = Math.Max(x0 + 1, w - 240);
+        var y0 = 70;
+        var y1 = Math.Max(y0 + 1, h - 40);
+        for (var y = y0; y < y1; y += 7)
+        {
+            for (var x = x0; x < x1; x += 7)
+            {
+                var o = y * stride + x * 4;
+                colors.Add(pixels[o] | (pixels[o + 1] << 8) | (pixels[o + 2] << 16));
+                if (colors.Count > 12) return;
+            }
+        }
+        if (colors.Count < 3)
+            throw new InvalidOperationException("منطقة المحتوى فاضية (لا يوجد رسم)");
     }
 
     private static void Pump()
