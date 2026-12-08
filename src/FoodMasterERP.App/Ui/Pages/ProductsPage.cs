@@ -151,13 +151,14 @@ public sealed class ProductsPage : PageBase
     private Grid RowGrid()
     {
         var g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        // اسم الصنف هو اللي بياخد المساحة، والأرقام بتصغر الأول — عشان الاسم ما يتقطعش على شاشة 1024
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 200 });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(68) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(108) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(104) });
-        foreach (var _ in _warehouses) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(104) });
+        foreach (var _ in _warehouses) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) });
         return g;
     }
 
@@ -175,14 +176,23 @@ public sealed class ProductsPage : PageBase
     private UIElement HeaderRow()
     {
         var g = RowGrid();
-        Cell(g, Ui.Muted("الصنف", 12.5), 0, false);
-        Cell(g, Ui.Muted("الوحدة الأساسية", 12.5), 1);
-        Cell(g, Ui.Muted("الكرتونة", 12.5), 2);
-        Cell(g, Ui.Muted("سعر الكرتونة", 12.5), 3);
-        Cell(g, Ui.Muted("تكلفة الكرتونة", 12.5), 4);
+        // العنوان الطويل بيتقصّر والكلام الكامل في التلميح، ومش بنسيب عنوان يتقطع نص كلمة
+        TextBlock Hdr(string text, string? tip = null)
+        {
+            var t = Ui.Muted(text, 12.5);
+            t.TextTrimming = TextTrimming.CharacterEllipsis;
+            t.TextWrapping = TextWrapping.NoWrap;
+            if (!string.IsNullOrWhiteSpace(tip)) t.ToolTip = tip;
+            return t;
+        }
+        Cell(g, Hdr("الصنف"), 0, false);
+        Cell(g, Hdr("الوحدة", "الوحدة الأساسية للصنف"), 1);
+        Cell(g, Hdr("الكرتونة", "عدد الوحدات في الكرتونة"), 2);
+        Cell(g, Hdr("سعر الكرتونة"), 3);
+        Cell(g, Hdr("تكلفة الكرتونة"), 4);
         for (var i = 0; i < _warehouses.Count; i++)
-            Cell(g, Ui.Muted(_warehouses[i].Name, 12.5), 5 + i);
-        Cell(g, Ui.Muted("الحالة", 12.5), 5 + _warehouses.Count);
+            Cell(g, Hdr(_warehouses[i].Name, "الوحدة الأساسية للكرتونة في " + _warehouses[i].Name), 5 + i);
+        Cell(g, Hdr("الحالة"), 5 + _warehouses.Count);
         return new Border
         {
             Background = Theme.B(0xF7, 0xF9, 0xFB), CornerRadius = new CornerRadius(9),

@@ -43,6 +43,12 @@ public static class Program
                         var dataDir = Path.Combine(parent, "data-" + size);
                         var dataCode = ScreenshotRunner.Run(dataDir, size, fixture);
                         if (dataCode != 0) code = dataCode;
+                        // كمان على أصغر شاشة متوقعة، عشان نتأكد إن الجداول بتستحمل 1024 من غير ما تقطع الأسماء
+                        if (size != "1024x768")
+                        {
+                            var smallCode = ScreenshotRunner.Run(Path.Combine(parent, "data-1024x768"), "1024x768", fixture);
+                            if (smallCode != 0) code = smallCode;
+                        }
                     }
                 }
                     return code;

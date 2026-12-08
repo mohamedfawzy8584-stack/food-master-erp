@@ -139,11 +139,11 @@ public sealed class StatementsPage : PageBase
         stack.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
         var h = new Grid();
-        h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
-        h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
-        h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
-        h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+        h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(118) });
+        h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 210 });
+        h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
+        h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
+        h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(124) });
         void H(string t, int c) { var el = Ui.Muted(t, 12.5); SetColumn(el, c); el.HorizontalAlignment = c >= 2 ? HorizontalAlignment.Center : HorizontalAlignment.Left; el.TextAlignment = c >= 2 ? TextAlignment.Center : TextAlignment.Left; h.Children.Add(el); }
         H("التاريخ", 0); H("المستند", 1); H("مدين (فاتورة)", 2); H("دائن (دفعة)", 3); H("الرصيد", 4);
         stack.Children.Add(new Border
@@ -224,11 +224,11 @@ public sealed class StatementsPage : PageBase
         foreach (var r in rows)
         {
             var g = new Grid();
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(118) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 210 });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(124) });
 
             void C(UIElement el, int col, bool bold = false, Brush? color = null)
             {
@@ -244,7 +244,9 @@ public sealed class StatementsPage : PageBase
 
             C(new TextBlock { Text = DisplayDate(r.Date), FontSize = 13, Foreground = Theme.Muted, FontFamily = Theme.Font }, 0);
             var doc = new StackPanel();
-            doc.Children.Add(new TextBlock { Text = r.Kind + (string.IsNullOrWhiteSpace(r.Ref) ? "" : " رقم " + r.Ref), FontSize = 13.5, FontFamily = Theme.Font, Foreground = Theme.Text });
+            var docLine = new TextBlock { Text = r.Kind + (string.IsNullOrWhiteSpace(r.Ref) ? "" : " رقم " + r.Ref), FontSize = 13.5, FontFamily = Theme.Font, Foreground = Theme.Text, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.None };
+            docLine.ToolTip = docLine.Text;
+            doc.Children.Add(docLine);
             // لو الوصف هو نفس اسم الحركة (زي "رصيد افتتاحي") مش بنكرره تحت نفسه
             if (!string.IsNullOrWhiteSpace(r.Description)
                 && !string.Equals(r.Description.Trim(), r.Kind.Trim(), StringComparison.OrdinalIgnoreCase))
