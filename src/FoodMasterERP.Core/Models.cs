@@ -540,6 +540,8 @@ public sealed class TodayDocRow
     public long GrandTotalMinor { get; set; }
     public bool IsCash { get; set; }
     public string TimeText { get; set; } = "";
+    /// <summary>تاريخ المستند (سنة-شهر-يوم) — السطر لازم يبان تاريخه، مش ساعة إنشائه بس.</summary>
+    public string DocumentDate { get; set; } = "";
 }
 
 /// <summary>كل أرقام شاشة النهارده في قراءة واحدة.</summary>

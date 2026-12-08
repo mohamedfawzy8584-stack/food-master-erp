@@ -138,7 +138,7 @@ public sealed class Dashboard
         using (var r = q.ExecuteReader())
             if (r.Read()) { board.OverdueCustomers = (int)r.L(0); board.OverdueMinor = r.L(1); }
 
-        using (var q = c.Cmd(@"SELECT d.DocumentNo,d.DocumentType,COALESCE(cu.Name,su.Name,''),d.GrandTotal,d.PaidTotal,d.CreatedAt
+        using (var q = c.Cmd(@"SELECT d.DocumentNo,d.DocumentType,COALESCE(cu.Name,su.Name,''),d.GrandTotal,d.PaidTotal,d.CreatedAt,d.DocumentDate
                                FROM Documents d
                                LEFT JOIN Customers cu ON cu.Id=d.PartyId AND d.PartyType='Customer'
                                LEFT JOIN Suppliers su ON su.Id=d.PartyId AND d.PartyType='Supplier'
@@ -151,6 +151,7 @@ public sealed class Dashboard
                 var total = r.L(3);
                 var paid = r.L(4);
                 var stamp = r.S(5);
+                var docDate = r.S(6);
                 var time = "";
                 if (DateTime.TryParse(stamp, out var created))
                 {

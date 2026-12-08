@@ -203,6 +203,14 @@ public sealed class DashboardPage : PageBase
         }
     }
 
+    /// <summary>تاريخ المستند بالعربي: "النهارده" لو النهارده، وإلا يوم وشهر.</summary>
+    private static string DateLine(TodayDocRow d)
+    {
+        if (DateTime.TryParse(d.DocumentDate, out var date))
+            return date.Date == DateTime.Today ? "النهارده " + d.TimeText : ArDate.DayMonth(date);
+        return d.TimeText;
+    }
+
     private static Border DocRow(TodayDocRow d)
     {
         var row = new Grid();
@@ -255,10 +263,11 @@ public sealed class DashboardPage : PageBase
             Text = Money.Text(d.GrandTotalMinor), FontSize = 14, FontWeight = FontWeights.Bold,
             Foreground = Theme.Text, FontFamily = Theme.Font, HorizontalAlignment = HorizontalAlignment.Left
         });
-        if (d.TimeText.Length > 0)
+        var when = DateLine(d);
+        if (when.Length > 0)
             tot.Children.Add(new TextBlock
             {
-                Text = d.TimeText, FontSize = 11.5, Foreground = Theme.Muted,
+                Text = when, FontSize = 11.5, Foreground = Theme.Muted,
                 FontFamily = Theme.Font, HorizontalAlignment = HorizontalAlignment.Left
             });
         SetColumn(tot, 3);

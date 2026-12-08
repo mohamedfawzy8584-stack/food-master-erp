@@ -16,6 +16,8 @@ public static class ArDate
     /// <summary>حرف اليوم اللي بيتحط تحت عمود الرسم البياني.</summary>
     public static string ShortDay(DateTime d) => ShortDays[(int)d.DayOfWeek];
 
+    public static string DayMonth(DateTime d) => d.Day + " " + Months[d.Month - 1];
+
     public static string Long(DateTime d) => DayName(d) + " " + d.Day + " " + Months[d.Month - 1] + " " + d.Year;
 
     public static string Time(DateTime d)
