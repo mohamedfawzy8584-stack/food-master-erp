@@ -530,3 +530,33 @@ public static class Carton
         return string.Join(" + ", parts);
     }
 }
+
+/// <summary>سطر مستند في شاشة النهارده.</summary>
+public sealed class TodayDocRow
+{
+    public string DocumentNo { get; set; } = "";
+    public string TypeText { get; set; } = "";
+    public string PartyName { get; set; } = "";
+    public long GrandTotalMinor { get; set; }
+    public bool IsCash { get; set; }
+    public string TimeText { get; set; } = "";
+}
+
+/// <summary>كل أرقام شاشة النهارده في قراءة واحدة.</summary>
+public sealed class TodayBoard
+{
+    public long SalesTodayMinor { get; set; }
+    public long SalesCashMinor { get; set; }
+    public long SalesCreditMinor { get; set; }
+    public long PurchasesTodayMinor { get; set; }
+    public long PurchasesCreditMinor { get; set; }
+    public long CashOnHandMinor { get; set; }
+    public int LowStockCount { get; set; }
+    public int OutOfStockCount { get; set; }
+    public int OverdueCustomers { get; set; }
+    public long OverdueMinor { get; set; }
+    public int NeedPurchaseCount => LowStockCount + OutOfStockCount;
+    public List<TodayDocRow> Docs { get; } = new();
+    /// <summary>آخر 7 أيام مبيعات: (حرف اليوم، الإجمالي بالقرش).</summary>
+    public List<(string Label, long AmountMinor)> Week { get; } = new();
+}

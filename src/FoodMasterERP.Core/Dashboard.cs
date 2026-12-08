@@ -95,4 +95,104 @@ public sealed class Dashboard
                      FROM {table} t").P("$k", kind);
         return q.ScalarLong();
     }
+    /// <summary>أرقام شاشة النهارده: مبيعات ومشتريات اليوم (نقدي/آجل)، الخزنة، النقص، المتأخرات، آخر المستندات، آخر 7 أيام.</summary>
+    public TodayBoard Today()
+    {
+        var today = DateTime.Today.ToString("yyyy-MM-dd");
+        var board = new TodayBoard();
+        using var c = db.Open();
+
+        using (var q = c.Cmd(@"SELECT COALESCE(SUM(GrandTotal),0),
+                                      COALESCE(SUM(CASE WHEN PaidTotal>=GrandTotal THEN GrandTotal ELSE 0 END),0)
+                               FROM Documents WHERE DocumentType='SalesInvoice' AND Status='Posted' AND DocumentDate=$d").P("$d", today))
+        using (var r = q.ExecuteReader())
+            if (r.Read()) { board.SalesTodayMinor = r.L(0); board.SalesCashMinor = r.L(1); }
+        board.SalesCreditMinor = board.SalesTodayMinor - board.SalesCashMinor;
+
+        using (var q = c.Cmd(@"SELECT COALESCE(SUM(GrandTotal),0),
+                                      COALESCE(SUM(CASE WHEN PaidTotal<GrandTotal THEN GrandTotal-PaidTotal ELSE 0 END),0)
+                               FROM Documents WHERE DocumentType='PurchaseInvoice' AND Status='Posted' AND DocumentDate=$d").P("$d", today))
+        using (var r = q.ExecuteReader())
+            if (r.Read()) { board.PurchasesTodayMinor = r.L(0); board.PurchasesCreditMinor = r.L(1); }
+
+        using (var q = c.Cmd(@"SELECT COALESCE(SUM(
+                    a.OpeningBalance
+                    + COALESCE((SELECT SUM(p.Amount) FROM Payments p WHERE p.CashAccountId=a.Id AND p.Status='Posted' AND p.Direction='Receipt'),0)
+                    - COALESCE((SELECT SUM(p.Amount) FROM Payments p WHERE p.CashAccountId=a.Id AND p.Status='Posted' AND p.Direction='Payment'),0)
+                    - COALESCE((SELECT SUM(e.Amount) FROM Expenses e WHERE e.CashAccountId=a.Id AND e.Status='Posted' AND e.Direction='Expense'),0)
+                    + COALESCE((SELECT SUM(e.Amount) FROM Expenses e WHERE e.CashAccountId=a.Id AND e.Status='Posted' AND e.Direction='Income'),0)),0)
+                    FROM CashAccounts a WHERE a.IsActive=1"))
+            board.CashOnHandMinor = q.ScalarLong();
+
+        using (var q = c.Cmd(@"SELECT COALESCE(SUM(CASE WHEN q>0 AND q<=MinQty THEN 1 ELSE 0 END),0),
+                                      COALESCE(SUM(CASE WHEN q<=0 THEN 1 ELSE 0 END),0)
+                               FROM (SELECT p.MinQty AS MinQty,
+                                            COALESCE((SELECT SUM(s.QtyBase) FROM StockBalances s WHERE s.ProductId=p.Id),0) AS q
+                                     FROM Products p WHERE p.IsActive=1)"))
+        using (var r = q.ExecuteReader())
+            if (r.Read()) { board.LowStockCount = (int)r.L(0); board.OutOfStockCount = (int)r.L(1); }
+
+        using (var q = c.Cmd(@"SELECT COUNT(DISTINCT PartyId),COALESCE(SUM(GrandTotal-PaidTotal),0) FROM Documents
+                               WHERE DocumentType='SalesInvoice' AND Status='Posted' AND GrandTotal>PaidTotal
+                               AND PartyId IS NOT NULL AND DueDate IS NOT NULL AND DueDate<>'' AND DueDate < $d").P("$d", today))
+        using (var r = q.ExecuteReader())
+            if (r.Read()) { board.OverdueCustomers = (int)r.L(0); board.OverdueMinor = r.L(1); }
+
+        using (var q = c.Cmd(@"SELECT d.DocumentNo,d.DocumentType,COALESCE(cu.Name,su.Name,''),d.GrandTotal,d.PaidTotal,d.CreatedAt
+                               FROM Documents d
+                               LEFT JOIN Customers cu ON cu.Id=d.PartyId AND d.PartyType='Customer'
+                               LEFT JOIN Suppliers su ON su.Id=d.PartyId AND d.PartyType='Supplier'
+                               WHERE d.Status<>'Cancelled' ORDER BY d.Id DESC LIMIT 6"))
+        using (var r = q.ExecuteReader())
+            while (r.Read())
+            {
+                var docNo = r.S(0);
+                var type = r.S(1);
+                var total = r.L(3);
+                var paid = r.L(4);
+                var stamp = r.S(5);
+                var time = "";
+                if (DateTime.TryParse(stamp, out var created))
+                {
+                    var h = created.Hour % 12; if (h == 0) h = 12;
+                    time = h + ":" + created.Minute.ToString("00") + " " + (created.Hour < 12 ? "ص" : "م");
+                }
+                board.Docs.Add(new TodayDocRow
+                {
+                    DocumentNo = docNo,
+                    TypeText = type switch
+                    {
+                        "SalesInvoice" => "فاتورة بيع",
+                        "PurchaseInvoice" => "فاتورة شراء",
+                        "SalesReturn" => "مرتجع بيع",
+                        "PurchaseReturn" => "مرتجع شراء",
+                        "Transfer" => "تحويل مخزني",
+                        "Quotation" => "عرض سعر",
+                        "PurchaseOrder" => "أمر شراء",
+                        _ => type
+                    },
+                    PartyName = r.S(2),
+                    GrandTotalMinor = total,
+                    IsCash = paid >= total && total > 0,
+                    TimeText = time
+                });
+            }
+
+        var byDay = new Dictionary<string, long>();
+        using (var q = c.Cmd(@"SELECT DocumentDate,COALESCE(SUM(GrandTotal),0) FROM Documents
+                               WHERE DocumentType='SalesInvoice' AND Status='Posted' AND DocumentDate >= $f AND DocumentDate <= $t
+                               GROUP BY DocumentDate").P("$f", DateTime.Today.AddDays(-6).ToString("yyyy-MM-dd")).P("$t", today))
+        using (var r = q.ExecuteReader())
+            while (r.Read()) byDay[r.S(0)] = r.L(1);
+        string[] letters = { "ح", "ن", "ث", "ر", "خ", "ج", "س" };
+        for (var i = 6; i >= 0; i--)
+        {
+            var d = DateTime.Today.AddDays(-i);
+            var key = d.ToString("yyyy-MM-dd");
+            board.Week.Add((letters[(int)d.DayOfWeek], byDay.TryGetValue(key, out var v) ? v : 0));
+        }
+
+        return board;
+    }
+
 }

@@ -318,4 +318,14 @@ public static class Ui
 
     public static ScrollViewer Scroll(UIElement content)
         => new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Padding = new Thickness(0) };
+    /// <summary>صياغة العدد بالعربي: 1 → "صنف واحد"، 2 → "صنفين"، 3-10 → "5 أصناف"، 11+ → "15 صنف".</summary>
+    public static string Count(int n, string one, string two, string many) => n switch
+    {
+        <= 0 => "مفيش",
+        1 => one,
+        2 => two,
+        <= 10 => n + " " + many,
+        _ => n + " " + one
+    };
+
 }

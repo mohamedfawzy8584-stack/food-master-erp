@@ -27,7 +27,7 @@ public static class ScreenshotRunner
 
     private static readonly Dictionary<string, string> PageNames = new()
     {
-        ["dashboard"] = "لوحة التحكم", ["sales-new"] = "فاتورة بيع جديدة", ["sales-list"] = "فواتير البيع",
+        ["dashboard"] = "شاشة النهارده", ["sales-new"] = "فاتورة بيع جديدة", ["sales-list"] = "فواتير البيع",
         ["quotes"] = "عروض الأسعار", ["sales-returns"] = "مرتجع بيع", ["purchase-new"] = "فاتورة شراء جديدة",
         ["purchase-list"] = "فواتير الشراء", ["purchase-orders"] = "أوامر الشراء", ["purchase-returns"] = "مرتجع شراء",
         ["transfer"] = "تحويل بين المخازن", ["adjust"] = "تسوية مخزون", ["stock"] = "المخزون والأرصدة",
@@ -37,7 +37,7 @@ public static class ScreenshotRunner
         ["settings"] = "الإعدادات والنسخ الاحتياطي", ["users"] = "المستخدمون والصلاحيات", ["audit"] = "سجل التدقيق"
     };
 
-    public static int Run(string outDir, string sizeSpec)
+    public static int Run(string outDir, string sizeSpec, string? sourceDb = null)
     {
         var (w, h) = ParseSize(sizeSpec);
         Directory.CreateDirectory(outDir);
@@ -47,6 +47,9 @@ public static class ScreenshotRunner
         var dbPath = Path.Combine(tempRoot, "screenshots.db");
         foreach (var suffix in new[] { "", "-wal", "-shm" })
             if (File.Exists(dbPath + suffix)) File.Delete(dbPath + suffix);
+        // لو اتبعتت قاعدة بيانات (نسخة من قاعدة إصدار قديم) بنشتغل عليها، عشان الشاشات تترسم وفيها بيانات حقيقية.
+        var usedSource = !string.IsNullOrWhiteSpace(sourceDb) && File.Exists(sourceDb);
+        if (usedSource) File.Copy(sourceDb!, dbPath, true);
 
         var db = new Db(dbPath);
         db.Initialize();
@@ -118,7 +121,9 @@ public static class ScreenshotRunner
         {
             "FOOD MASTER ERP - لقطات الشاشة",
             $"المقاس: {w}x{h}",
-            "قاعدة البيانات: نسخة مؤقتة فارغة، بدون أي بيانات وهمية.",
+            usedSource
+                ? "قاعدة البيانات: نسخة من قاعدة إصدار 1.0.95 (بيانات اختبار) - للتأكد إن الشاشات بتترسم وفيها بيانات."
+                : "قاعدة البيانات: نسخة مؤقتة فارغة، بدون أي بيانات وهمية.",
             "الرسم: جذر ثابت المقاس بدون نافذة (بدون window chrome).",
             $"تم إنشاء {written.Count} صورة، فشل {failures.Count}.",
             ""

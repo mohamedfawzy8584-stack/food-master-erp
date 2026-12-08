@@ -25,7 +25,23 @@ public static class Program
             {
                 var outDir = args.Length > 1 ? args[1] : "screenshots";
                 var size = args.Length > 2 ? args[2] : "1280x800";
-                return ScreenshotRunner.Run(outDir, size);
+                var sourceDb = args.Length > 3 ? args[3] : null;
+                var code = ScreenshotRunner.Run(outDir, size, sourceDb);
+                // رسم إضافي ببيانات: لو فيه نسخة قاعدة إصدار 1.0.95 في مجلد الاختبارات (بيئة البناء بس)،
+                // بنرسم نفس الشاشات عليها في مجلد data-<المقاس> جنب اللقطات الفاضية، عشان نتأكد إن الشاشات
+                // بتترسم صح وفيها بيانات حقيقية. مفيش أي أثر لدلوقتي في نسخة المستخدم: المجلد مش موجود عنده.
+                if (sourceDb == null)
+                {
+                    var fixture = Path.Combine("tests", "FoodMasterERP.Tests", "Fixtures", "v1_0_95.db");
+                    if (File.Exists(fixture))
+                    {
+                        var parent = Path.GetDirectoryName(Path.GetFullPath(outDir)) ?? outDir;
+                        var dataDir = Path.Combine(parent, "data-" + size);
+                        var dataCode = ScreenshotRunner.Run(dataDir, size, fixture);
+                        if (dataCode != 0) code = dataCode;
+                    }
+                }
+                return code;
             }
 
             AppDomain.CurrentDomain.UnhandledException += (_, e) =>

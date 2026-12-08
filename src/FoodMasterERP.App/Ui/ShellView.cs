@@ -23,7 +23,7 @@ public sealed class ShellView : Grid
         S = services;
         FlowDirection = FlowDirection.RightToLeft;
         Background = Theme.Bg;
-        RowDefinitions.Add(new RowDefinition { Height = new GridLength(56) });
+        RowDefinitions.Add(new RowDefinition { Height = new GridLength(62) });
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(28) });
 
@@ -34,6 +34,18 @@ public sealed class ShellView : Grid
         Children.Add(top);
         Children.Add(body);
         Children.Add(status);
+
+        // الشريط العلوي بيعرض الساعة، زي النموذج: التاريخ والوقت بيتحدّثوا كل نص دقيقة.
+        UpdateClock();
+        _clock.Interval = TimeSpan.FromSeconds(30);
+        _clock.Tick += (_, _) => UpdateClock();
+        _clock.Start();
+
+        // اختصارات F2..F5 اللي مكتوبة على مربعات الشاشة الأولى.
+        Loaded += (_, _) =>
+        {
+            if (Window.GetWindow(this) is Window w) w.KeyDown += ShellKeyDown;
+        };
 
         // بدون السطر ده كانت منطقة المحتوى تبدأ فاضية لأن مفيش حاجة بتنادي Navigate عند بدء التشغيل.
         Navigate("dashboard");
@@ -57,12 +69,16 @@ public sealed class ShellView : Grid
             },
             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0)
         };
+        // الشعار بيرجّعك لشاشة النهارده (زي النموذج: مفيش بند "الرئيسية" في القائمة)
+        logo.Cursor = System.Windows.Input.Cursors.Hand;
+        logo.ToolTip = "شاشة النهارده";
+        logo.MouseLeftButtonUp += (_, _) => Navigate("dashboard");
         var brand = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         brand.Children.Add(new TextBlock { Text = "FOOD MASTER ERP", Foreground = Theme.White, FontWeight = FontWeights.Bold, FontSize = 15, FontFamily = Theme.Font });
         brand.Children.Add(new TextBlock
         {
             Text = string.IsNullOrWhiteSpace(S.Settings.CompanyName) ? "لم يتم إدخال اسم الشركة بعد" : S.Settings.CompanyName,
-            Foreground = Theme.Gold, FontSize = 10.5, FontFamily = Theme.Font
+            Foreground = Theme.B(0x9F, 0xB0, 0xC4), FontSize = 11.5, FontFamily = Theme.Font
         });
         var left = new StackPanel { Orientation = Orientation.Horizontal };
         left.Children.Add(logo);
@@ -70,8 +86,8 @@ public sealed class ShellView : Grid
         Grid.SetColumn(left, 0);
         grid.Children.Add(left);
 
-        _title.Foreground = Theme.White;
-        _title.FontSize = 12.5;
+        _title.Foreground = Theme.B(0xE8, 0xEE, 0xF6);
+        _title.FontSize = 13;
         _title.FontFamily = Theme.Font;
         _title.HorizontalAlignment = HorizontalAlignment.Center;
         _title.VerticalAlignment = VerticalAlignment.Center;
@@ -79,21 +95,15 @@ public sealed class ShellView : Grid
         grid.Children.Add(_title);
 
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        right.Children.Add(new TextBlock
+        var who = S.CurrentUser == null
+            ? "مدير النظام"
+            : (string.IsNullOrWhiteSpace(S.CurrentUser.DisplayName) ? S.CurrentUser.Username : S.CurrentUser.DisplayName)
+              + " — " + Roles.Ar(S.CurrentUser.Role);
+        right.Children.Add(new Border
         {
-            Text = "مدير النظام", Foreground = Theme.White, FontSize = 11.5, FontFamily = Theme.Font,
-            Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center
+            Background = Theme.NavyLight, CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 5, 14, 5),
+            Child = new TextBlock { Text = who, Foreground = Theme.B(0xE8, 0xEE, 0xF6), FontSize = 12.5, FontFamily = Theme.Font }
         });
-        right.Children.Add(new TextBlock
-        {
-            Text = DateTime.Today.ToString("yyyy-MM-dd"), Foreground = Theme.Gold, FontSize = 11.5,
-            FontFamily = Theme.Font, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center
-        });
-        var backupBtn = Ui.Btn("نسخة احتياطية", DoBackup, false, false, 110);
-        backupBtn.Margin = new Thickness(0);
-        backupBtn.Background = Theme.Gold;
-        backupBtn.Foreground = Theme.Navy;
-        right.Children.Add(backupBtn);
         Grid.SetColumn(right, 2);
         grid.Children.Add(right);
 
@@ -104,53 +114,25 @@ public sealed class ShellView : Grid
     private UIElement BuildBody()
     {
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(236) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var side = new Border
+        var sideGrid = new Grid();
+        sideGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        sideGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        sideGrid.Children.Add(BuildSearch());
+        var scroller = new ScrollViewer
         {
-            Background = Theme.NavyLight,
-            Child = new ScrollViewer
-            {
-                Content = _nav,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                Padding = new Thickness(0, 2, 0, 6)
-            }
+            Content = _nav,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Padding = new Thickness(0, 2, 0, 6)
         };
+        SetRow(scroller, 1);
+        sideGrid.Children.Add(scroller);
+        var side = new Border { Background = Theme.Navy, Child = sideGrid };
 
-        AddGroup("الرئيسية");
-        AddItem("dashboard", "لوحة التحكم");
-        AddGroup("الإدارة");
-        AddItem("settings", "الإعدادات والنسخ الاحتياطي");
-        AddItem("users", "المستخدمون والصلاحيات");
-        AddItem("audit", "سجل التدقيق");
-        AddGroup("المبيعات");
-        AddItem("sales-new", "فاتورة بيع جديدة");
-        AddItem("sales-list", "فواتير البيع");
-        AddItem("sales-returns", "مرتجع بيع");
-        AddItem("quotes", "عروض الأسعار");
-        AddGroup("المشتريات");
-        AddItem("purchase-new", "فاتورة شراء جديدة");
-        AddItem("purchase-list", "فواتير الشراء");
-        AddItem("purchase-returns", "مرتجع شراء");
-        AddItem("purchase-orders", "أوامر الشراء");
-        AddGroup("المخزون");
-        AddItem("stock", "أرصدة المخازن");
-        AddItem("itemcard", "كارت صنف");
-        AddItem("transfer", "تحويل بين المخازن");
-        AddItem("adjust", "الجرد والتسويات");
-        AddGroup("البيانات الأساسية");
-        AddItem("products", "الأصناف");
-        AddItem("lookups", "التصنيفات والوحدات");
-        AddItem("customers", "العملاء");
-        AddItem("suppliers", "الموردون");
-        AddGroup("الحسابات والخزينة");
-        AddItem("treasury", "سندات القبض والصرف");
-        AddItem("cash", "الخزائن والمصروفات");
-        AddItem("statements", "كشوف الحسابات");
-        AddGroup("التقارير");
-        AddItem("reports", "التقارير");
+        BuildNav();
 
         Grid.SetColumn(side, 0);
         grid.Children.Add(side);
@@ -161,27 +143,95 @@ public sealed class ShellView : Grid
         return grid;
     }
 
-    private void AddGroup(string title)
+    private sealed class NavGroup
     {
-        _nav.Children.Add(new Border
-        {
-            Padding = new Thickness(16, 6, 16, 2),
-            Child = new TextBlock { Text = title, Foreground = Theme.Gold, FontSize = 10.5, FontWeight = FontWeights.Bold, FontFamily = Theme.Font }
-        });
+        public string Title = "";
+        public readonly List<(string Key, string Label)> Items = new();
+        public StackPanel Panel = new();
+        public TextBlock Chevron = new();
+        public Button Header = new();
     }
 
-    private void AddItem(string key, string label)
+    private readonly List<NavGroup> _groups = new();
+
+    /// <summary>قائمة الشاشات بسبع مجموعات زي النموذج المعتمد، وكل مجموعة بتفتح وتقفل.</summary>
+    private void BuildNav()
+    {
+        AddGroup("البيع", ("sales-new", "فاتورة بيع جديدة"), ("sales-list", "فواتير البيع"), ("sales-returns", "مرتجع بيع"), ("quotes", "عروض الأسعار"));
+        AddGroup("الشراء", ("purchase-new", "فاتورة شراء"), ("purchase-list", "فواتير الشراء"), ("purchase-returns", "مرتجع شراء"), ("purchase-orders", "أوامر الشراء"), ("suppliers", "الموردين"));
+        AddGroup("المخزون", ("products", "الأصناف"), ("stock", "المخازن"), ("itemcard", "حركة المخزون"), ("transfer", "تحويل بين المخازن"), ("adjust", "الجرد والتسويات"), ("lookups", "التصنيفات والوحدات"));
+        AddGroup("العملاء", ("customers", "العملاء"), ("statements", "كشف حساب عميل"));
+        AddGroup("الحسابات", ("treasury", "سند قبض وصرف"), ("cash", "الخزنة"));
+        AddGroup("التقارير", ("reports", "التقارير"));
+        AddGroup("الإدارة", ("settings", "الإعدادات"), ("users", "المستخدمون"), ("audit", "سجل التدقيق"));
+    }
+
+    private void AddGroup(string title, params (string Key, string Label)[] items)
+    {
+        var g = new NavGroup { Title = title };
+        var chevron = new TextBlock
+        {
+            Text = "▸", Foreground = Theme.Gold, FontSize = 10.5, FontFamily = Theme.Font,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0)
+        };
+        var head = new StackPanel { Orientation = Orientation.Horizontal };
+        head.Children.Add(chevron);
+        head.Children.Add(new TextBlock
+        {
+            Text = title, Foreground = Theme.White, FontSize = 13.5, FontWeight = FontWeights.Bold,
+            FontFamily = Theme.Font, VerticalAlignment = VerticalAlignment.Center
+        });
+        var header = new Button
+        {
+            Content = head, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+            HorizontalContentAlignment = HorizontalAlignment.Right, Padding = new Thickness(12, 7, 14, 7),
+            Cursor = System.Windows.Input.Cursors.Hand, Template = NavButtonTemplate(), FontFamily = Theme.Font
+        };
+        header.Click += (_, _) => ToggleGroup(g);
+        g.Header = header;
+        g.Chevron = chevron;
+        g.Panel = new StackPanel { Visibility = Visibility.Collapsed };
+        foreach (var it in items)
+        {
+            g.Items.Add((it.Key, it.Label));
+            AddItem(g.Panel, it.Key, it.Label);
+        }
+        _nav.Children.Add(header);
+        _nav.Children.Add(g.Panel);
+        _groups.Add(g);
+    }
+
+    private void ToggleGroup(NavGroup g)
+    {
+        var open = g.Panel.Visibility != Visibility.Visible;
+        g.Panel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        g.Chevron.Text = open ? "▾" : "▸";
+    }
+
+    /// <summary>يفتح مجموعة الشاشة الحالية ويقفل الباقي، عشان القائمة تفضل قصيرة زي النموذج.</summary>
+    private void ExpandGroupFor(string key)
+    {
+        var owner = _groups.FirstOrDefault(g => g.Items.Any(i => i.Key == key)) ?? _groups.FirstOrDefault();
+        foreach (var g in _groups)
+        {
+            var open = ReferenceEquals(g, owner);
+            g.Panel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            g.Chevron.Text = open ? "▾" : "▸";
+        }
+    }
+
+    private void AddItem(StackPanel parent, string key, string label)
     {
         var b = new Button
         {
-            Content = label,
+            Content = new TextBlock { Text = label, FontFamily = Theme.Font, Margin = new Thickness(0, 0, 18, 0) },
             Background = Brushes.Transparent,
             Foreground = Theme.NavText,
             BorderThickness = new Thickness(0),
             HorizontalContentAlignment = HorizontalAlignment.Right,
-            Padding = new Thickness(0),
+            Padding = new Thickness(30, 6, 16, 6),
             FontFamily = Theme.Font,
-            FontSize = 13,
+            FontSize = 12.5,
             Template = NavButtonTemplate(),
             Cursor = System.Windows.Input.Cursors.Hand
         };
@@ -193,7 +243,84 @@ public sealed class ShellView : Grid
         }
         b.Click += (_, _) => Navigate(key);
         _navButtons[key] = b;
-        _nav.Children.Add(b);
+        parent.Children.Add(b);
+    }
+
+    private readonly TextBox _search = new();
+    private readonly TextBlock _searchHint = new();
+    private readonly System.Windows.Threading.DispatcherTimer _clock = new();
+
+    private void UpdateClock() => _title.Text = ArDate.Long(DateTime.Now) + " — " + ArDate.Time(DateTime.Now);
+
+    private void ShellKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+        string? target = key switch
+        {
+            System.Windows.Input.Key.F2 => "sales-new",
+            System.Windows.Input.Key.F3 => "purchase-new",
+            System.Windows.Input.Key.F4 => "products",
+            System.Windows.Input.Key.F5 => "reports",
+            _ => null
+        };
+        if (target == null) return;
+        e.Handled = true;
+        Navigate(target);
+    }
+
+    /// <summary>مربع "ابحث عن أي شاشة" فوق القائمة — بيفلتر بنود القائمة فعلياً وهو بيكتب.</summary>
+    private UIElement BuildSearch()
+    {
+        _search.FontFamily = Theme.Font;
+        _search.FontSize = 13;
+        _search.Foreground = Theme.White;
+        _search.CaretBrush = Theme.Gold;
+        _search.Background = Brushes.Transparent;
+        _search.BorderThickness = new Thickness(0);
+        _search.Padding = new Thickness(12, 0, 12, 0);
+        _search.VerticalContentAlignment = VerticalAlignment.Center;
+        _search.TextChanged += (_, _) => FilterNav(_search.Text);
+
+        _searchHint.Text = "⌕ ابحث عن أي شاشة…";
+        _searchHint.FontSize = 13;
+        _searchHint.Foreground = Theme.B(0x8F, 0xA3, 0xBA);
+        _searchHint.FontFamily = Theme.Font;
+        _searchHint.VerticalAlignment = VerticalAlignment.Center;
+        _searchHint.HorizontalAlignment = HorizontalAlignment.Right;
+        _searchHint.Margin = new Thickness(0, 0, 14, 0);
+        _searchHint.IsHitTestVisible = false;
+
+        var inner = new Grid();
+        inner.Children.Add(_search);
+        inner.Children.Add(_searchHint);
+        return new Border
+        {
+            Background = Theme.NavyLight, CornerRadius = new CornerRadius(10), Height = 42,
+            Margin = new Thickness(12, 12, 12, 8), Child = inner
+        };
+    }
+
+    private void FilterNav(string? text)
+    {
+        var q = (text ?? "").Trim();
+        _searchHint.Visibility = q.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (q.Length == 0)
+        {
+            foreach (var g in _groups) g.Header.Visibility = Visibility.Visible;
+            foreach (var b in _navButtons.Values) b.Visibility = Visibility.Visible;
+            ExpandGroupFor(_current);
+            return;
+        }
+        foreach (var g in _groups)
+        {
+            var hits = g.Items.Where(i => i.Label.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+            g.Header.Visibility = hits.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            g.Panel.Visibility = hits.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            g.Chevron.Text = hits.Count > 0 ? "▾" : "▸";
+            foreach (var (key, _) in g.Items)
+                if (_navButtons.TryGetValue(key, out var b))
+                    b.Visibility = hits.Any(h => h.Key == key) ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     private UIElement BuildStatusBar()
@@ -226,6 +353,13 @@ public sealed class ShellView : Grid
         {
             Text = "   |   " + who, Foreground = Theme.Gold, FontSize = 10.5, FontFamily = Theme.Font
         });
+        var backupBtn = Ui.Btn("نسخة احتياطية", DoBackup, false, false, 104);
+        backupBtn.Height = 20;
+        backupBtn.FontSize = 10.5;
+        backupBtn.Margin = new Thickness(16, 0, 0, 0);
+        backupBtn.Background = Theme.Gold;
+        backupBtn.Foreground = Theme.Navy;
+        panel.Children.Add(backupBtn);
         bar.Child = panel;
         return bar;
     }
@@ -312,7 +446,7 @@ public sealed class ShellView : Grid
             if (page == null) return;
             _current = key;
             _host.Content = page;
-            _title.Text = page.PageTitle;
+            ExpandGroupFor(key);
             ApplyNavStyles();
         }
         catch (Exception ex)
