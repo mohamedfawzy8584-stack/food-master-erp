@@ -199,6 +199,12 @@ public static class Ui
     public static CheckBox Chk(string text, bool value = false)
         => new() { Content = text, IsChecked = value, FontFamily = Theme.Font, FontSize = 12.5, Margin = new Thickness(0, 0, 12, 8), Foreground = Theme.Text };
 
+    /// <summary>عرض عنوان العمود بالخط الفعلي، بنقيسه مش بنخمنه</summary>
+    static double HeaderWidth(string text)
+        => new FormattedText(text ?? "", CultureInfo.CurrentUICulture, FlowDirection.RightToLeft,
+            new Typeface(Theme.Font, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
+            12, Brushes.Black, 1.0).Width;
+
     public static DataGrid Grid<T>(IEnumerable<T> items, params (string Header, string Path, double Width)[] cols)
     {
         var g = new DataGrid
@@ -246,7 +252,9 @@ public static class Ui
                 Width = width > 0 ? new DataGridLength(width) : new DataGridLength(1, DataGridLengthUnitType.Star),
                 CellStyle = cellStyle
             };
-            col.MinWidth = width > 0 ? Math.Max(64, width) : 150;
+            // الحد الأدنى للعمود النصي = عرض عنوانه نفسه، فمستحيل ينضغط لعنوان ناقص،
+            // وفي نفس الوقت مجموع الأعمدة بيسع الشاشة 1024 من غير شريط تمرير أفقي
+            col.MinWidth = width > 0 ? Math.Max(64, width) : Math.Max(56, HeaderWidth(header) + 22);
             g.Columns.Add(col);
         }
         g.ItemsSource = items;
