@@ -1,4 +1,6 @@
+using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using FoodMasterERP.App.Ui;
 using FoodMasterERP.Core;
 
@@ -6,12 +8,19 @@ namespace FoodMasterERP.App;
 
 public static class Program
 {
+    private static string LogDir => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FoodMasterERP", "logs");
+
     [STAThread]
     public static int Main(string[] args)
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        Db? db = null;
         try
         {
+            if (args.Length > 0 && args[0] == "--selftest")
+                return SelfTest.Run();
+
             if (args.Length > 0 && args[0] == "--screenshots")
             {
                 var outDir = args.Length > 1 ? args[1] : "screenshots";
@@ -19,7 +28,18 @@ public static class Program
                 return ScreenshotRunner.Run(outDir, size);
             }
 
-            var db = new Db();
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+                LogError(e.ExceptionObject as Exception, "UnhandledException");
+            app.DispatcherUnhandledException += (_, e) =>
+            {
+                LogError(e.Exception, "DispatcherUnhandledException");
+                ShowError(e.Exception);
+                e.Handled = true;
+            };
+            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
+                LogError(e.Exception, "UnobservedTaskException");
+
+            db = new Db();
             db.Initialize();
             var services = new AppServices(db);
             if (!services.Md.Warehouses().Any() || string.IsNullOrWhiteSpace(services.Settings.CompanyName))
@@ -39,9 +59,41 @@ public static class Program
         }
         catch (Exception ex)
         {
-            MessageBox.Show("تعذر تشغيل البرنامج:\n" + ex.Message, "FOOD MASTER ERP", MessageBoxButton.OK, MessageBoxImage.Error,
+            var log = LogError(ex, "Startup");
+            MessageBox.Show(
+                "تعذر تشغيل البرنامج:\n" + ex.Message +
+                (db == null ? "" : "\n\nمسار قاعدة البيانات:\n" + db.DbPath) +
+                "\n\nتم تسجيل التفاصيل في:\n" + log,
+                "FOOD MASTER ERP", MessageBoxButton.OK, MessageBoxImage.Error,
                 MessageBoxResult.OK, MessageBoxOptions.RtlReading);
             return 1;
+        }
+    }
+
+    private static void ShowError(Exception? ex)
+    {
+        if (ex == null) return;
+        var log = LogError(ex, "UI");
+        MessageBox.Show("حدث خطأ غير متوقع:\n" + ex.Message + "\n\nتم تسجيل التفاصيل في:\n" + log,
+            "FOOD MASTER ERP", MessageBoxButton.OK, MessageBoxImage.Error, MessageBoxResult.OK, MessageBoxOptions.RtlReading);
+    }
+
+    /// <summary>يكتب الخطأ في ملف لوج يومي ويرجع مساره.</summary>
+    public static string LogError(Exception? ex, string context)
+    {
+        try
+        {
+            Directory.CreateDirectory(LogDir);
+            var path = Path.Combine(LogDir, "errors-" + DateTime.Now.ToString("yyyy-MM-dd") + ".log");
+            var text = "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] " + context + Environment.NewLine +
+                       (ex?.ToString() ?? "(بدون تفاصيل)") + Environment.NewLine +
+                       new string('-', 60) + Environment.NewLine;
+            File.AppendAllText(path, text);
+            return path;
+        }
+        catch
+        {
+            return LogDir;
         }
     }
 }
