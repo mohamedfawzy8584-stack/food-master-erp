@@ -355,7 +355,8 @@ public sealed class Reports
 
         using var c = db.Open();
         using (var q = c.Cmd(@"SELECT d.PartyId,d.DocumentDate,
-                                      d.GrandTotal - COALESCE((SELECT SUM(a.AllocatedAmount) FROM PaymentAllocations a WHERE a.DocumentId=d.Id),0)
+                                      d.GrandTotal - COALESCE((SELECT SUM(a.AllocatedAmount) FROM PaymentAllocations a WHERE a.DocumentId=d.Id),0),
+                                      COALESCE(d.DueDate,'')
                                FROM Documents d
                                WHERE d.PartyType=$k AND d.Status='Posted' AND d.DocumentType=$dt
                                  AND d.PartyId IS NOT NULL
@@ -374,6 +375,9 @@ public sealed class Reports
                 else if (days <= 90) row.Bucket2Minor += amount;
                 else row.Bucket3Minor += amount;
                 if (days > row.OldestDays) row.OldestDays = days;
+                var due = r.S(3);
+                if (!string.IsNullOrWhiteSpace(due) && (row.NearestDue == "" || string.CompareOrdinal(due, row.NearestDue) < 0))
+                    row.NearestDue = due;
             }
         }
 

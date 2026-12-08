@@ -601,6 +601,8 @@ public sealed class PartyAgingRow
     public long Bucket2Minor { get; set; }
     public long Bucket3Minor { get; set; }
     public string LastMovement { get; set; } = "";
+    /// <summary>أقرب تاريخ استحقاق لفاتورة مفتوحة (فاضي لو مفيش).</summary>
+    public string NearestDue { get; set; } = "";
     public int OldestDays { get; set; }
 
     public long Bucket31To90Minor => Bucket1Minor + Bucket2Minor;

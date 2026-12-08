@@ -26,6 +26,7 @@ public static class PageMap
         "treasury" => new TreasuryPage(s, shell),
         "cash" => new CashPage(s, shell),
         "statements" => new StatementsPage(s, shell),
+        "accounts" => new AccountsPage(s, shell),
         "receipt" => new ReceiptPage(s, shell, "Receipt"),
         "payment" => new ReceiptPage(s, shell, "Payment"),
         "reports" => new ReportsPage(s, shell),

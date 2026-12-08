@@ -161,7 +161,7 @@ public sealed class ShellView : Grid
         AddGroup("الشراء", ("purchase-new", "فاتورة شراء"), ("purchase-list", "فواتير الشراء"), ("purchase-returns", "مرتجع شراء"), ("purchase-orders", "أوامر الشراء"), ("suppliers", "الموردين"));
         AddGroup("المخزون", ("products", "الأصناف"), ("stock", "المخازن"), ("itemcard", "حركة المخزون"), ("transfer", "تحويل بين المخازن"), ("adjust", "الجرد والتسويات"), ("lookups", "التصنيفات والوحدات"));
         AddGroup("العملاء", ("customers", "العملاء"), ("statements", "كشف حساب عميل"));
-        AddGroup("الحسابات", ("receipt", "سند قبض"), ("payment", "سند صرف"), ("treasury", "الخزنة والبنوك"), ("cash", "المقبوضات والمدفوعات"));
+        AddGroup("الحسابات", ("receipt", "سند قبض"), ("payment", "سند صرف"), ("accounts", "الخزنة"));
         AddGroup("التقارير", ("reports", "التقارير"));
         AddGroup("الإدارة", ("settings", "الإعدادات"), ("users", "المستخدمون"), ("audit", "سجل التدقيق"));
     }
