@@ -69,6 +69,7 @@ public sealed class StatementsPage : PageBase
         var kpiHost = _kpis;
         kpiHost.Margin = new Thickness(-4, 10, -4, 0);
         SetRow(kpiHost, 2);
+        Children.Add(kpiHost);
         var row3_2 = BuildTable();
         SetRow(row3_2, 3);
         Children.Add(row3_2);
@@ -143,7 +144,7 @@ public sealed class StatementsPage : PageBase
         h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
         h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
         h.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
-        void H(string t, int c) { var el = Ui.Muted(t, 12.5); SetColumn(el, c); el.HorizontalAlignment = HorizontalAlignment.Left; h.Children.Add(el); }
+        void H(string t, int c) { var el = Ui.Muted(t, 12.5); SetColumn(el, c); el.HorizontalAlignment = c >= 2 ? HorizontalAlignment.Right : HorizontalAlignment.Left; h.Children.Add(el); }
         H("التاريخ", 0); H("المستند", 1); H("مدين (فاتورة)", 2); H("دائن (دفعة)", 3); H("الرصيد", 4);
         stack.Children.Add(new Border
         {
@@ -232,7 +233,7 @@ public sealed class StatementsPage : PageBase
             {
                 if (el is FrameworkElement fe)
                 {
-                    fe.HorizontalAlignment = HorizontalAlignment.Left;
+                    fe.HorizontalAlignment = col >= 2 ? HorizontalAlignment.Right : HorizontalAlignment.Left;
                     fe.VerticalAlignment = VerticalAlignment.Center;
                 }
                 SetColumn(el, col);

@@ -40,6 +40,7 @@ public sealed class CustomerPage : PageBase
         Children.Add(head);
 
         SetRow(_kpis, 1);
+        Children.Add(_kpis);
         var row2_1 = BuildToolbar();
         SetRow(row2_1, 2);
         Children.Add(row2_1);
@@ -183,10 +184,15 @@ public sealed class CustomerPage : PageBase
         var total = debtors.Sum(x => x.BalanceMinor);
         var shownTotal = list.Sum(x => x.BalanceMinor);
         var late = debtors.Count(x => x.OldestDays > 30);
-        var parts = new List<string>
-        {
-            "أكبر " + list.Count + " عميل معروضين — إجمالي " + Money.Text(shownTotal) + " من " + Money.Text(total) + "."
-        };
+        var shownLabel = list.Count == 0 ? "مفيش عملاء معروضين"
+            : list.Count == 1 ? "عميل واحد معروض"
+            : list.Count == 2 ? "عميلين معروضين"
+            : list.Count <= 10 ? list.Count + " عملاء معروضين"
+            : list.Count + " عميل معروض";
+        var totalPart = shownTotal == total
+            ? "إجمالي " + Money.Text(total) + "."
+            : "إجمالي " + Money.Text(shownTotal) + " من " + Money.Text(total) + ".";
+        var parts = new List<string> { shownLabel + " — " + totalPart };
         parts.Add(late > 0
             ? Ui.Count(late, "عميل واحد متأخر", "عميلين متأخرين", "عملاء متأخرين") + " محتاجين متابعة."
             : "مفيش عميل متأخر دلوقتي.");

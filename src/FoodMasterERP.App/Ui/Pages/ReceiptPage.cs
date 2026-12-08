@@ -240,10 +240,11 @@ public sealed class ReceiptPage : PageBase
         totals.Children.Add(right);
         footer.Children.Add(totals);
 
-        var balanceRow = new Grid { Margin = new Thickness(0, 10, 0, 0) };
-        balanceRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var balanceRow = new Grid { Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
+        balanceRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         balanceRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var lbl = Ui.Muted("الرصيد بعد السند", 13);
+        lbl.Margin = new Thickness(0, 0, 8, 0);
         SetColumn(lbl, 0);
         SetColumn(_balanceAfter, 1);
         balanceRow.Children.Add(lbl);
@@ -298,13 +299,9 @@ public sealed class ReceiptPage : PageBase
         var open = S.Treasury.OpenDocuments(kind, party.Id);
         var due = open.Sum(x => x.GrandTotalMinor - x.PaidTotalMinor);
         _partyHint.Text = due > 0
-            ? "إجمالي المستحق عليه " + Money.Text(party.Balance) + " ج.م — منها " + Money.Text(due) + " ج.م في "
+            ? (_direction == "Receipt" ? "إجمالي المستحق عليه " : "إجمالي المستحق له ") + Money.Text(party.Balance) + " ج.م — منها " + Money.Text(due) + " ج.م في "
               + Ui.Count(open.Count, "فاتورة واحدة مفتوحة", "فاتورتين مفتوحتين", "فواتير مفتوحة")
             : "مفيش فواتير مفتوحة — السند هيتسجل على حسابه كدفعة";
-        if (_direction == "Payment")
-            _partyHint.Text = due > 0
-                ? "ليه " + Money.Text(due) + " ج.م — " + Ui.Count(open.Count, "فاتورة واحدة مفتوحة", "فاتورتين مفتوحتين", "فواتير مفتوحة")
-                : "مفيش فواتير مفتوحة — السند هيتسجل على حسابه كدفعة";
 
         foreach (var doc in open)
         {
@@ -415,7 +412,8 @@ public sealed class ReceiptPage : PageBase
     {
         var amount = Ui.ParseMoney(_amount.Text);
         var allocated = _rows.Sum(r => Ui.ParseMoney(r.Amount.Text));
-        _allocated.Text = Money.Text(allocated) + " من " + Money.Text(amount);
+        var openTotal = _rows.Sum(r => r.RemainingMinor);
+        _allocated.Text = Money.Text(allocated) + " من " + Money.Text(openTotal);
         var rest = amount - allocated;
         _unallocated.Text = Money.Text(rest);
         _unallocated.Foreground = rest > 0 ? Theme.B(0x9A, 0x6B, 0x1E) : Theme.Green;

@@ -39,6 +39,7 @@ public sealed class AccountsPage : PageBase
         Children.Add(head);
 
         SetRow(_kpis, 1);
+        Children.Add(_kpis);
         var row2_1 = BuildColumns();
         SetRow(row2_1, 2);
         Children.Add(row2_1);

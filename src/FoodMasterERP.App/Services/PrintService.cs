@@ -163,16 +163,25 @@ public static class PrintService
             table.Columns.Add(new TableColumn { Width = new GridLength(w, GridUnitType.Star) });
         var head = new TableRowGroup();
         var hr = new TableRow { Background = Theme.Navy };
-        foreach (var h in new[] { "الصنف", "الكمية", "الوحدة", "السعر", "الإجمالي" })
-            hr.Cells.Add(new TableCell(new Paragraph(new Run(h)) { FontSize = 8.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White }));
+        var a5Head = new[] { "الصنف", "الكمية", "الوحدة", "السعر", "الإجمالي" };
+        for (var hi = 0; hi < a5Head.Length; hi++)
+            hr.Cells.Add(new TableCell(new Paragraph(new Run(a5Head[hi]))
+            {
+                FontSize = 8.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White,
+                TextAlignment = hi == 0 ? TextAlignment.Right : TextAlignment.Center
+            }));
         head.Rows.Add(hr);
         table.RowGroups.Add(head);
         var body = new TableRowGroup();
         foreach (var it in items)
         {
             var row = new TableRow();
-            foreach (var cell in new[] { it.ProductName, it.Qty.ToString("0.###"), it.UnitName, it.UnitPriceText, it.LineTotalText })
-                row.Cells.Add(new TableCell(new Paragraph(new Run(cell)) { FontSize = 8.5 }));
+            var a5Cells = new[] { it.ProductName, it.Qty.ToString("0.###"), it.UnitName, it.UnitPriceText, it.LineTotalText };
+            for (var ci = 0; ci < a5Cells.Length; ci++)
+                row.Cells.Add(new TableCell(new Paragraph(new Run(a5Cells[ci]))
+                {
+                    FontSize = 8.5, TextAlignment = ci == 0 ? TextAlignment.Right : TextAlignment.Center
+                }));
             body.Rows.Add(row);
         }
         table.RowGroups.Add(body);

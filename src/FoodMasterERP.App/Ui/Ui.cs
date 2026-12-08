@@ -142,6 +142,26 @@ public static class Ui
     public static DatePicker Dp(string date, double width = 140)
     {
         var d = new DatePicker { Width = width, Margin = new Thickness(0, 0, 8, 0), FontFamily = Theme.Font };
+        // قالب التاريخ الافتراضي بيرسم أيقونة تقويم بتطلع أرقام غريبة مع الخط العربي فوق التاريخ،
+        // فبنستبدلها بسهم صغير ونظبط مساحة النص.
+        d.Loaded += (_, _) =>
+        {
+            if (d.Template.FindName("PART_Button", d) is Button b)
+            {
+                b.Content = new TextBlock
+                {
+                    Text = "▾", FontSize = 11, Foreground = Theme.Muted, FontFamily = Theme.Font,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+                };
+                b.Width = 22;
+            }
+            if (d.Template.FindName("PART_TextBox", d) is DatePickerTextBox tb)
+            {
+                tb.Padding = new Thickness(8, 0, 0, 0);
+                tb.VerticalContentAlignment = VerticalAlignment.Center;
+                tb.FontFamily = Theme.Font;
+            }
+        };
         if (DateTime.TryParse(date, out var dt)) d.SelectedDate = dt;
         else d.SelectedDate = DateTime.Today;
         return d;

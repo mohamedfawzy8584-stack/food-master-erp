@@ -190,7 +190,7 @@ public sealed class DashboardPage : PageBase
             var isToday = i == b.Week.Count - 1;
             if (i > 0) _chart.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            var col = new Grid { Margin = new Thickness(4, 0, 4, 0) };
+            var col = new Grid { Margin = new Thickness(2, 0, 2, 0) };
             col.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(0.001, max - amount), GridUnitType.Star) });
             col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(max * 0.03, amount), GridUnitType.Star) });
@@ -220,8 +220,10 @@ public sealed class DashboardPage : PageBase
 
             var day = new TextBlock
             {
-                Text = label, FontSize = 11.5, Foreground = isToday ? Theme.Text : Theme.Muted,
+                Text = label, FontSize = 10.5, Foreground = isToday ? Theme.Text : Theme.Muted,
                 FontFamily = Theme.Font, HorizontalAlignment = HorizontalAlignment.Center,
+                TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis,
+                TextAlignment = TextAlignment.Center,
                 FontWeight = isToday ? FontWeights.Bold : FontWeights.Normal, Margin = new Thickness(0, 6, 0, 0)
             };
             SetRow(day, 3);
