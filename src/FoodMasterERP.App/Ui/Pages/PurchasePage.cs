@@ -328,8 +328,11 @@ public sealed class PurchasePage : PageBase
         if (party == null) { _supplierHint.Text = "مفيش موردين لسه — ضيفهم من شاشة الموردين"; Recalc(); return; }
         var open = S.Treasury.OpenDocuments("Supplier", party.Id);
         var due = open.Sum(x => x.GrandTotalMinor - x.PaidTotalMinor);
-        _supplierHint.Text = due > 0
-            ? "ليه " + Money.Text(due) + " ج.م من فواتير سابقة"
+        var balance = party.Balance;
+        if (balance < 0) balance = -balance;
+        _supplierHint.Text = balance > 0 || due > 0
+            ? "إجمالي المستحق له " + Money.Text(balance) + " ج.م — منها " + Money.Text(due) + " ج.م في "
+              + Ui.Count(open.Count, "فاتورة واحدة مفتوحة", "فاتورتين مفتوحتين", "فواتير مفتوحة")
             : "حسابه مظبوط — مفيش مستحقات قديمة";
         Recalc();
     }
