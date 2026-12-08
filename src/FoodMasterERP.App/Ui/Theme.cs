@@ -26,6 +26,10 @@ public static class Theme
     public static readonly Brush Muted = B(0x68, 0x75, 0x85);
     public static readonly Brush Line = B(0xDD, 0xE3, 0xEA);
     public static readonly Brush Hover = B(0xEC, 0xF1, 0xF6);
+    /// <summary>خلفية بند القائمة عند مرور الماوس (فاتحة بما يكفي مع نص أبيض).</summary>
+    public static readonly Brush NavHover = B(0x33, 0x47, 0x5F);
+    /// <summary>نص بند القائمة في الحالة العادية.</summary>
+    public static readonly Brush NavText = B(0xF2, 0xF5, 0xF9);
 
     public static readonly FontFamily Font = new("Segoe UI, Tahoma, Arial");
 }
