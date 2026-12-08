@@ -112,12 +112,14 @@ public static class ScreenshotRunner
         {
             Step("قائمة الماوس");
             shell.Navigate("dashboard");
-            shell.PreviewHover("transfer");
+            shell.PreviewHover("sales-new");
             var hoverName = $"{index:00}_nav-hover.png";
             var hoverBmp = RenderRoot(root, Path.Combine(outDir, hoverName), w, h);
-            var button = shell.NavButton("transfer");
+            var button = shell.NavButton("sales-new");
             if (button == null) throw new InvalidOperationException("بند القائمة غير موجود");
             var bounds = button.TransformToAncestor(root).TransformBounds(new Rect(button.RenderSize));
+            if (bounds.Width < 2 || bounds.Height < 2)
+                throw new InvalidOperationException("بند القائمة مش ظاهر (مطوي أو مخفي)، مش ممكن نقيس التباين");
             var (minLum, maxLum) = LuminanceRange(hoverBmp, bounds, w, h);
             if (maxLum - minLum < 90)
                 throw new InvalidOperationException($"تباين بند القائمة عند المرور ضعيف (فرق الإضاءة {maxLum - minLum})");
