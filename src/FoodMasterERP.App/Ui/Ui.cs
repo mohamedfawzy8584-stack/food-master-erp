@@ -254,7 +254,9 @@ public static class Ui
             };
             // الحد الأدنى للعمود النصي = عرض عنوانه نفسه، فمستحيل ينضغط لعنوان ناقص،
             // وفي نفس الوقت مجموع الأعمدة بيسع الشاشة 1024 من غير شريط تمرير أفقي
-            col.MinWidth = width > 0 ? Math.Max(64, width) : Math.Max(56, HeaderWidth(header) + 22);
+            // نفس القاعدة للعمود الثابت: عنوانه مش بيتقص، ولو العنوان أعرض من العرض المطلوب العمود بيوسّع
+            col.MinWidth = width > 0 ? Math.Max(64, Math.Max(width, HeaderWidth(header) + 18))
+                                     : Math.Max(56, HeaderWidth(header) + 22);
             g.Columns.Add(col);
         }
         g.ItemsSource = items;
@@ -290,7 +292,8 @@ public static class Ui
         var grid = new System.Windows.Controls.Grid();
         // عمود العنوان له حد أدنى: على شاشة 1024 كان بيتملّي صفر والعنوان يختفي والكارت ينزل بره الشاشة
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 260 });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        // عمود الفلاتر لازم يكون له عرض محدود، لو أخد عرضه الكامل (Auto) مش بيلتف وبيمتد بره الشاشة
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 200 });
         System.Windows.Controls.Grid.SetColumn(stack, 0);
         grid.Children.Add(stack);
         if (actions != null)
@@ -301,8 +304,6 @@ public static class Ui
                 Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left
             };
             if (!ReferenceEquals(wrap, actions)) wrap.Children.Add(actions);
-            // عمود الفلاتر لو أخد عرضه الكامل مش بيلتف، بيمتد بره الشاشة ويتقص (زر بحث كان بيتقص على 1024)
-            grid.SizeChanged += (_, e) => wrap.MaxWidth = Math.Max(180, e.NewSize.Width - 268);
             System.Windows.Controls.Grid.SetColumn(wrap, 1);
             grid.Children.Add(wrap);
         }
