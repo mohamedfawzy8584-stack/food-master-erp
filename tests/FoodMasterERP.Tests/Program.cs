@@ -339,6 +339,61 @@ Check("تفعيل تسجيل الدخول يتحفظ ويمكن الدخول", u
 users.LoginEnabled = false;
 Check("إيقاف تسجيل الدخول يتحفظ", !users.LoginEnabled);
 
+// ---------------- الكرتونة والحمولة ----------------
+var split42 = Carton.Split(42m, 6m);
+Check("تقسيم 42 وحدة بمعامل 6 = 7 كرتونة بلا فكة", split42.Cartons == 7 && split42.Loose == 0m, $"{split42.Cartons}/{split42.Loose}");
+Check("نص المتاح: 12 كرتونة + 4 كيس", Carton.Text(76m, 6m, "كيس") == "12 كرتونة + 4 كيس", Carton.Text(76m, 6m, "كيس"));
+Check("كراتين كاملة بلا فكة", Carton.Text(72m, 6m, "كيس") == "12 كرتونة", Carton.Text(72m, 6m, "كيس"));
+Check("فكة فقط", Carton.Text(4m, 6m, "كيس") == "4 كيس", Carton.Text(4m, 6m, "كيس"));
+Check("صفر", Carton.Text(0m, 6m, "كيس") == "0", Carton.Text(0m, 6m, "كيس"));
+Check("وحدة أساسية بلا كراتين", Carton.Text(17m, 1m, "كيس") == "17 كيس", Carton.Text(17m, 1m, "كيس"));
+Check("تحويل كراتين وفكة لوحدة أساسية", Carton.ToBase(12m, 4m, 6m) == 76m);
+Check("الحمولة = 10 كراتين", Carton.LoadsToCartons(3m, 10) == 30m && Carton.CartonsToLoads(30m, 10) == 3m);
+
+// ---------------- ترحيل قاعدة بيانات v1.0.95 ----------------
+var fixture = Path.Combine(AppContext.BaseDirectory, "Fixtures", "v1_0_95.db");
+Check("ملف قاعدة v1.0.95 موجود", File.Exists(fixture), fixture);
+if (File.Exists(fixture))
+{
+    var migratedPath = Path.Combine(Path.GetTempPath(), "fm-migrate-" + Guid.NewGuid().ToString("N") + ".db");
+    File.Copy(fixture, migratedPath, true);
+    var oldDb = new Db(migratedPath);
+    oldDb.Initialize();
+    var oldMd = new MasterData(oldDb);
+    var oldInv = new Inventory(oldDb);
+    var oldProds = oldMd.Products(null, false);
+    Check("الترحيل يحفظ كل الأصناف", oldProds.Count == 2, oldProds.Count.ToString());
+    Check("الترحيل يحفظ الكود والاسم والسعر",
+        oldProds.Any(x => x.Code == "1001" && x.Name == "أرز مصري 5 كجم" && x.WholesalePriceMinor == 37200));
+    Check("العمود الجديد LoadCartons أُضيف بقيمة 0", oldProds.All(x => x.LoadCartons == 0));
+    var pr1001 = oldProds.First(x => x.Code == "1001");
+    Check("الترحيل يحفظ رصيد المخزون 42", Math.Abs(oldInv.QtyOnHand(pr1001.Id) - 42m) < 0.001m, oldInv.QtyOnHand(pr1001.Id).ToString());
+    var custRow = oldMd.Parties("Customer").FirstOrDefault();
+    var suppRow = oldMd.Parties("Supplier").FirstOrDefault();
+    Check("الترحيل يحفظ رصيد العميل 4,340", custRow != null && oldMd.PartyBalance("Customer", custRow.Id) == 4340m,
+        custRow == null ? "لا عميل" : oldMd.PartyBalance("Customer", custRow.Id).ToString());
+    Check("الترحيل يحفظ رصيد المورد 8,720", suppRow != null && oldMd.PartyBalance("Supplier", suppRow.Id) == 8720m,
+        suppRow == null ? "لا مورد" : oldMd.PartyBalance("Supplier", suppRow.Id).ToString());
+    var balRow = oldInv.Balances().FirstOrDefault(x => x.ProductId == pr1001.Id);
+    Check("المتاح يظهر بالكرتونة بعد الترحيل", balRow != null && balRow.CartonFactor == 6m && balRow.CartonQtyText == "7 كرتونة",
+        balRow == null ? "لا رصيد" : balRow.CartonQtyText + " / " + balRow.CartonFactor);
+    long rows = 0;
+    using (var c2 = oldDb.Open())
+    {
+        foreach (var t in new[] { "Documents", "DocumentItems", "Payments", "PaymentAllocations" })
+        {
+            using var cmd = c2.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM " + t;
+            rows += Convert.ToInt64(cmd.ExecuteScalar());
+        }
+    }
+    Check("الترحيل لا يفقد أي مستند أو بند أو سند", rows == 8, rows.ToString());
+    pr1001.LoadCartons = 10;
+    oldMd.SaveProduct(pr1001, oldMd.ProductUnits(pr1001.Id));
+    Check("حفظ الحمولة على صنف مرحّل", oldMd.GetProduct(pr1001.Id)!.LoadCartons == 10);
+    File.Delete(migratedPath);
+}
+
 Console.WriteLine();
 Console.WriteLine($"النتيجة: نجح {pass} / فشل {fail}");
 if (fail > 0)

@@ -124,7 +124,8 @@ public sealed class MasterData
     private const string ProductSelect = @"
 SELECT p.Id,p.Code,COALESCE(p.Barcode,''),p.Name,p.AlternateName,p.CategoryId,COALESCE(c.Name,''),p.Brand,p.BaseUnitId,COALESCE(u.Name,''),
        p.PurchasePrice,p.RetailPrice,p.WholesalePrice,p.MinQty,p.ReorderQty,p.DefaultTaxRate,p.TrackExpiry,p.IsActive,
-       COALESCE((SELECT SUM(s.QtyBase) FROM StockBalances s WHERE s.ProductId=p.Id),0) AS Qty
+       COALESCE((SELECT SUM(s.QtyBase) FROM StockBalances s WHERE s.ProductId=p.Id),0) AS Qty,
+       COALESCE(p.LoadCartons,0) AS LoadCartons
 FROM Products p
 LEFT JOIN Categories c ON c.Id=p.CategoryId
 LEFT JOIN Units u ON u.Id=p.BaseUnitId";
@@ -135,7 +136,8 @@ LEFT JOIN Units u ON u.Id=p.BaseUnitId";
         CategoryId = r.NL(5), CategoryName = r.S(6), Brand = r.S(7), BaseUnitId = r.L(8), BaseUnitName = r.S(9),
         PurchasePriceMinor = r.L(10), RetailPriceMinor = r.L(11), WholesalePriceMinor = r.L(12),
         PurchasePrice = Money.FromMinor(r.L(10)), RetailPrice = Money.FromMinor(r.L(11)), WholesalePrice = Money.FromMinor(r.L(12)),
-        MinQty = r.D(13), ReorderQty = r.D(14), DefaultTaxRate = r.D(15), TrackExpiry = r.B(16), IsActive = r.B(17), StockQty = r.D(18)
+        MinQty = r.D(13), ReorderQty = r.D(14), DefaultTaxRate = r.D(15), TrackExpiry = r.B(16), IsActive = r.B(17), StockQty = r.D(18),
+        LoadCartons = (int)r.L(19)
     };
 
     public List<Product> Products(string? search = null, bool activeOnly = true)
@@ -190,6 +192,7 @@ LEFT JOIN Units u ON u.Id=p.BaseUnitId";
         if (p.RetailPriceMinor < 0 || p.PurchasePriceMinor < 0 || p.WholesalePriceMinor < 0) throw new AppException("لا يسمح بسعر سالب.");
         if (p.MinQty < 0 || p.ReorderQty < 0) throw new AppException("لا يسمح بحد أدنى أو كمية إعادة طلب سالبة.");
         if (p.DefaultTaxRate < 0 || p.DefaultTaxRate > 100) throw new AppException("نسبة الضريبة يجب أن تكون بين 0 و100.");
+        if (p.LoadCartons < 0) throw new AppException("عدد الكراتين في الحمولة لا يكون سالباً.");
 
         using var c = db.Open();
         using var tx = c.BeginTransaction();
@@ -202,13 +205,13 @@ LEFT JOIN Units u ON u.Id=p.BaseUnitId";
         long id;
         if (p.Id == 0)
         {
-            using var ins = c.Cmd(@"INSERT INTO Products(Code,Barcode,Name,AlternateName,CategoryId,Brand,BaseUnitId,PurchasePrice,RetailPrice,WholesalePrice,MinQty,ReorderQty,DefaultTaxRate,TrackExpiry,IsActive,CreatedAt,UpdatedAt)
-                                    VALUES($code,$bar,$name,$alt,$cat,$brand,$unit,$pp,$rp,$wp,$min,$reorder,$tax,$exp,$active,$now,$now)", tx);
+            using var ins = c.Cmd(@"INSERT INTO Products(Code,Barcode,Name,AlternateName,CategoryId,Brand,BaseUnitId,PurchasePrice,RetailPrice,WholesalePrice,MinQty,ReorderQty,DefaultTaxRate,TrackExpiry,IsActive,LoadCartons,CreatedAt,UpdatedAt)
+                                    VALUES($code,$bar,$name,$alt,$cat,$brand,$unit,$pp,$rp,$wp,$min,$reorder,$tax,$exp,$active,$load,$now,$now)", tx);
             ins.P("$code", p.Code.Trim()).P("$bar", string.IsNullOrWhiteSpace(p.Barcode) ? null : p.Barcode.Trim()).P("$name", p.Name.Trim())
                .P("$alt", p.AlternateName.Trim()).P("$cat", p.CategoryId).P("$brand", p.Brand.Trim()).P("$unit", p.BaseUnitId)
                .P("$pp", p.PurchasePriceMinor).P("$rp", p.RetailPriceMinor).P("$wp", p.WholesalePriceMinor)
                .P("$min", p.MinQty).P("$reorder", p.ReorderQty).P("$tax", p.DefaultTaxRate).P("$exp", p.TrackExpiry ? 1 : 0)
-               .P("$active", p.IsActive ? 1 : 0).P("$now", Db.Now());
+               .P("$active", p.IsActive ? 1 : 0).P("$load", Math.Max(0, p.LoadCartons)).P("$now", Db.Now());
             ins.X();
             id = c.Cmd("SELECT last_insert_rowid()", tx).ScalarLong();
         }
@@ -216,12 +219,12 @@ LEFT JOIN Units u ON u.Id=p.BaseUnitId";
         {
             c.Cmd(@"UPDATE Products SET Code=$code,Barcode=$bar,Name=$name,AlternateName=$alt,CategoryId=$cat,Brand=$brand,BaseUnitId=$unit,
                     PurchasePrice=$pp,RetailPrice=$rp,WholesalePrice=$wp,MinQty=$min,ReorderQty=$reorder,DefaultTaxRate=$tax,TrackExpiry=$exp,
-                    IsActive=$active,UpdatedAt=$now WHERE Id=$id", tx)
+                    IsActive=$active,LoadCartons=$load,UpdatedAt=$now WHERE Id=$id", tx)
                .P("$code", p.Code.Trim()).P("$bar", string.IsNullOrWhiteSpace(p.Barcode) ? null : p.Barcode.Trim()).P("$name", p.Name.Trim())
                .P("$alt", p.AlternateName.Trim()).P("$cat", p.CategoryId).P("$brand", p.Brand.Trim()).P("$unit", p.BaseUnitId)
                .P("$pp", p.PurchasePriceMinor).P("$rp", p.RetailPriceMinor).P("$wp", p.WholesalePriceMinor)
                .P("$min", p.MinQty).P("$reorder", p.ReorderQty).P("$tax", p.DefaultTaxRate).P("$exp", p.TrackExpiry ? 1 : 0)
-               .P("$active", p.IsActive ? 1 : 0).P("$now", Db.Now()).P("$id", p.Id).X();
+               .P("$active", p.IsActive ? 1 : 0).P("$load", Math.Max(0, p.LoadCartons)).P("$now", Db.Now()).P("$id", p.Id).X();
             id = p.Id;
         }
 
@@ -347,14 +350,15 @@ public List<Party> Parties(string kind, string? search = null, bool activeOnly =
     {
         using var c = db.Open();
         using var cmd = c.Cmd(@"SELECT Id,CompanyName,LogoPath,Address,Phone,TaxNumber,CurrencyCode,TaxEnabled,DefaultTaxRate,AllowNegativeStock,
-                                ExpiryAlertDays,CostingMethod,BackupPath,DateFormat,InvoiceFooterNote FROM CompanySettings WHERE Id=1");
+                                ExpiryAlertDays,CostingMethod,BackupPath,DateFormat,InvoiceFooterNote,SellLooseAllowed FROM CompanySettings WHERE Id=1");
         using var r = cmd.ExecuteReader();
         if (!r.Read()) return new CompanySettings();
         return new CompanySettings
         {
             Id = r.L(0), CompanyName = r.S(1), LogoPath = r.S(2), Address = r.S(3), Phone = r.S(4), TaxNumber = r.S(5),
             CurrencyCode = r.S(6), TaxEnabled = r.B(7), DefaultTaxRate = r.D(8), AllowNegativeStock = r.B(9),
-            ExpiryAlertDays = (int)r.L(10), CostingMethod = r.S(11), BackupPath = r.S(12), DateFormat = r.S(13), InvoiceFooterNote = r.S(14)
+            ExpiryAlertDays = (int)r.L(10), CostingMethod = r.S(11), BackupPath = r.S(12), DateFormat = r.S(13), InvoiceFooterNote = r.S(14),
+            SellLooseAllowed = r.B(15)
         };
     }
 
@@ -364,11 +368,11 @@ public List<Party> Parties(string kind, string? search = null, bool activeOnly =
         if (s.ExpiryAlertDays < 0) throw new AppException("أيام تنبيه الصلاحية لا يمكن أن تكون سالبة.");
         using var c = db.Open();
         c.Cmd(@"UPDATE CompanySettings SET CompanyName=$n,LogoPath=$l,Address=$a,Phone=$p,TaxNumber=$t,CurrencyCode=$cu,TaxEnabled=$te,
-               DefaultTaxRate=$tr,AllowNegativeStock=$an,ExpiryAlertDays=$ex,CostingMethod=$cm,BackupPath=$bp,DateFormat=$df,InvoiceFooterNote=$fn WHERE Id=1")
+               DefaultTaxRate=$tr,AllowNegativeStock=$an,SellLooseAllowed=$sl,ExpiryAlertDays=$ex,CostingMethod=$cm,BackupPath=$bp,DateFormat=$df,InvoiceFooterNote=$fn WHERE Id=1")
             .P("$n", s.CompanyName).P("$l", s.LogoPath).P("$a", s.Address).P("$p", s.Phone).P("$t", s.TaxNumber)
             .P("$cu", string.IsNullOrWhiteSpace(s.CurrencyCode) ? "EGP" : s.CurrencyCode).P("$te", s.TaxEnabled ? 1 : 0).P("$tr", s.DefaultTaxRate)
             .P("$an", s.AllowNegativeStock ? 1 : 0).P("$ex", s.ExpiryAlertDays).P("$cm", s.CostingMethod).P("$bp", s.BackupPath)
-            .P("$df", s.DateFormat).P("$fn", s.InvoiceFooterNote).X();
+            .P("$df", s.DateFormat).P("$fn", s.InvoiceFooterNote).P("$sl", s.SellLooseAllowed ? 1 : 0).X();
         Audit("CompanySettings", 1, "Update", JsonSerializer.Serialize(s));
     }
 

@@ -20,7 +20,8 @@ public sealed class Inventory
         if (byLot)
         {
             sql = @"SELECT s.WarehouseId,w.Name,s.ProductId,p.Code,p.Name,COALESCE(u.Name,''),s.LotId,COALESCE(l.LotNumber,''),COALESCE(l.ExpiryDate,''),
-                           s.QtyBase,s.UnitCost,p.RetailPrice
+                           s.QtyBase,s.UnitCost,p.RetailPrice,
+                           COALESCE((SELECT MAX(pu.FactorToBase) FROM ProductUnits pu WHERE pu.ProductId=p.Id AND pu.FactorToBase>1),1)
                     FROM StockBalances s
                     JOIN Warehouses w ON w.Id=s.WarehouseId
                     JOIN Products p ON p.Id=s.ProductId
@@ -31,7 +32,8 @@ public sealed class Inventory
         else
         {
             sql = @"SELECT s.WarehouseId,w.Name,s.ProductId,p.Code,p.Name,COALESCE(u.Name,''),0,'','',
-                           SUM(s.QtyBase),CASE WHEN SUM(s.QtyBase)>0 THEN SUM(s.QtyBase*s.UnitCost)/SUM(s.QtyBase) ELSE 0 END,p.RetailPrice
+                           SUM(s.QtyBase),CASE WHEN SUM(s.QtyBase)>0 THEN SUM(s.QtyBase*s.UnitCost)/SUM(s.QtyBase) ELSE 0 END,p.RetailPrice,
+                           COALESCE((SELECT MAX(pu.FactorToBase) FROM ProductUnits pu WHERE pu.ProductId=p.Id AND pu.FactorToBase>1),1)
                     FROM StockBalances s
                     JOIN Warehouses w ON w.Id=s.WarehouseId
                     JOIN Products p ON p.Id=s.ProductId
@@ -50,7 +52,7 @@ public sealed class Inventory
             {
                 WarehouseId = r.L(0), WarehouseName = r.S(1), ProductId = r.L(2), Code = r.S(3), ProductName = r.S(4),
                 BaseUnitName = r.S(5), LotId = r.L(6), LotNumber = r.S(7), ExpiryDate = r.S(8),
-                QtyBase = r.D(9), AvgCost = r.D(10), RetailPriceMinor = r.L(11)
+                QtyBase = r.D(9), AvgCost = r.D(10), RetailPriceMinor = r.L(11), CartonFactor = r.D(12)
             });
         return list;
     }

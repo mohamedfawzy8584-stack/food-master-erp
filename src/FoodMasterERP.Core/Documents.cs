@@ -88,10 +88,31 @@ public sealed class Documents
         if (doc.PaidTotalMinor > doc.GrandTotalMinor) throw new AppException("المبلغ المدفوع أكبر من صافي المستند.");
     }
 
+    /// <summary>
+    /// قاعدة البيع بالجملة: البيع بالكرتونة فقط، وأقل كمية كرتونة واحدة.
+    /// البيع بالوحدة الأساسية (كيس/زجاجة) مسموح فقط لو الإعداد SellLooseAllowed مفعّل.
+    /// </summary>
+    private void ValidateCartonRule(Document doc, List<DocumentLine> lines)
+    {
+        if (doc.Type != "SalesInvoice" && doc.Type != "SalesReturn") return;
+        if (md.Settings().SellLooseAllowed) return;
+        foreach (var l in lines)
+        {
+            var name = string.IsNullOrWhiteSpace(l.ProductName) ? "الصنف" : l.ProductName;
+            if (l.FactorToBase <= 1m)
+                throw new AppException("البيع بالكرتونة فقط: " + name + " ليس له عدد وحدات في الكرتونة. حدده من شاشة الأصناف أولاً.");
+            if (l.Qty < 1m)
+                throw new AppException("أقل كمية للبيع كرتونة واحدة: " + name + ".");
+            if (l.Qty != decimal.Truncate(l.Qty))
+                throw new AppException("البيع بالكرتونة فقط: كمية " + name + " لازم تكون عدد صحيح من الكراتين.");
+        }
+    }
+
     public long Save(Document doc, List<DocumentLine> lines, bool post)
     {
         ComputeTotals(doc, lines);
         Validate(doc, lines);
+        ValidateCartonRule(doc, lines);
         var settings = md.Settings();
         using var c = db.Open();
         using var tx = c.BeginTransaction();

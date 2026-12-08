@@ -22,6 +22,8 @@ public class CompanySettings
     public bool TaxEnabled { get; set; }
     public decimal DefaultTaxRate { get; set; }
     public bool AllowNegativeStock { get; set; }
+    /// <summary>السماح بالبيع بالوحدة الأساسية (كيس/زجاجة). الافتراضي: البيع بالكرتونة فقط.</summary>
+    public bool SellLooseAllowed { get; set; }
     public int ExpiryAlertDays { get; set; } = 30;
     public string CostingMethod { get; set; } = "WeightedAverage";
     public string BackupPath { get; set; } = "";
@@ -77,6 +79,8 @@ public class Product
     public decimal MinQty { get; set; }
     public decimal ReorderQty { get; set; }
     public decimal DefaultTaxRate { get; set; }
+    /// <summary>عدد الكراتين في الحمولة الواحدة (0 = لا حمولة).</summary>
+    public int LoadCartons { get; set; }
     public bool TrackExpiry { get; set; }
     public bool IsActive { get; set; } = true;
 
@@ -235,6 +239,11 @@ public class StockRow
     public decimal QtyBase { get; set; }
     public decimal AvgCost { get; set; }
     public long RetailPriceMinor { get; set; }
+    /// <summary>عدد الوحدات الأساسية في الكرتونة (1 = لا كراتين).</summary>
+    public decimal CartonFactor { get; set; } = 1;
+
+    /// <summary>المتاح بالكرتونة والفكة: 12 كرتونة + 4 كيس.</summary>
+    public string CartonQtyText => Carton.Text(QtyBase, CartonFactor, BaseUnitName);
 
     public string QtyText => QtyBase.ToString("N3");
     public string AvgCostText => AvgCost.ToString("N4");
@@ -471,5 +480,53 @@ public class ReportTable
         if (v is int i) return i.ToString("N0");
         if (v is double db) return db.ToString("N2");
         return v.ToString() ?? "";
+    }
+}
+
+/// <summary>
+/// حساب الكرتونة والفكة: البيع بالكرتونة، والمخزون يُعرض بالكرتونة + الفكة.
+/// </summary>
+public static class Carton
+{
+    public const string CartonName = "كرتونة";
+    public const string LoadName = "حمولة";
+
+    public static decimal Factor(decimal factor) => factor <= 1m ? 1m : factor;
+
+    /// <summary>يقسم كمية بالوحدة الأساسية إلى كراتين كاملة + فكة.</summary>
+    public static (long Cartons, decimal Loose) Split(decimal qtyBase, decimal factor)
+    {
+        var f = Factor(factor);
+        if (f <= 1m) return (0, qtyBase);
+        var cartons = (long)decimal.Floor(qtyBase / f);
+        return (cartons, qtyBase - cartons * f);
+    }
+
+    /// <summary>يحوّل كراتين + فكة إلى كمية بالوحدة الأساسية.</summary>
+    public static decimal ToBase(decimal cartons, decimal loose, decimal factor)
+        => cartons * Factor(factor) + loose;
+
+    /// <summary>عدد الكراتين في عدد من الحمولات.</summary>
+    public static decimal LoadsToCartons(decimal loads, int loadCartons)
+        => loadCartons <= 0 ? 0m : loads * loadCartons;
+
+    /// <summary>كم حمولة تمثلها كمية من الكراتين.</summary>
+    public static decimal CartonsToLoads(decimal cartons, int loadCartons)
+        => loadCartons <= 0 ? 0m : cartons / loadCartons;
+
+    public static string Num(decimal v) => v == decimal.Truncate(v) ? v.ToString("N0") : v.ToString("0.###");
+
+    /// <summary>نص عربي للمتاح: "12 كرتونة + 4 كيس"، أو "4 كيس"، أو "0".</summary>
+    public static string Text(decimal qtyBase, decimal factor, string baseUnitName)
+    {
+        var unit = string.IsNullOrWhiteSpace(baseUnitName) ? "وحدة" : baseUnitName.Trim();
+        var f = Factor(factor);
+        if (f <= 1m) return qtyBase == 0m ? "0" : Num(qtyBase) + " " + unit;
+        var (cartons, loose) = Split(qtyBase, f);
+        if (cartons == 0 && loose == 0m) return "0";
+        var parts = new List<string>();
+        if (cartons != 0) parts.Add(cartons.ToString("N0") + " " + CartonName);
+        if (loose != 0m) parts.Add(Num(loose) + " " + unit);
+        return string.Join(" + ", parts);
     }
 }

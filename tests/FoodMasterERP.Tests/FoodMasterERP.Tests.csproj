@@ -9,4 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\FoodMasterERP.Core\FoodMasterERP.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
