@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -199,6 +200,21 @@ public static class Ui
     public static CheckBox Chk(string text, bool value = false)
         => new() { Content = text, IsChecked = value, FontFamily = Theme.Font, FontSize = 12.5, Margin = new Thickness(0, 0, 12, 8), Foreground = Theme.Text };
 
+    /// <summary>توزيع أعمدة الجدول على العرض المتاح: الأعمدة الثابتة تتقلّص بالتناسب، والنجمة تاخد الباقي</summary>
+    static void FitColumns(DataGrid g, List<(DataGridColumn Col, double Declared)> fixedCols, List<DataGridColumn> starCols, double avail)
+    {
+        if (avail <= 0 || fixedCols.Count == 0) return;
+        var starFloor = starCols.Sum(c => c.MinWidth);
+        var fixedFloor = fixedCols.Sum(f => f.Col.MinWidth);
+        var declared = fixedCols.Sum(f => f.Declared);
+        double ratio;
+        if (declared + starFloor <= avail) ratio = 1;                       // كله داخل زي ما هو
+        else if (fixedFloor + starFloor >= avail) ratio = 0;                // مفيش مساحة: الكل على حده الأدنى
+        else ratio = (avail - starFloor - fixedFloor) / (declared - fixedFloor);
+        foreach (var (col, w) in fixedCols)
+            col.Width = new DataGridLength(col.MinWidth + (w - col.MinWidth) * Math.Max(0, Math.Min(1, ratio)));
+    }
+
     /// <summary>عرض عنوان العمود بالخط الفعلي، بنقيسه مش بنخمنه</summary>
     static double HeaderWidth(string text)
         => new FormattedText(text ?? "", CultureInfo.CurrentUICulture, FlowDirection.RightToLeft,
@@ -243,6 +259,8 @@ public static class Ui
 
         // قاعدة: مفيش عمود ينضغط لصفر. العمود النصي (النجمة) له حد أدنى، والباقي بحدوده
         g.MinColumnWidth = 64;
+        var fixedCols = new List<(DataGridColumn Col, double Declared)>();
+        var starCols = new List<DataGridColumn>();
         foreach (var (header, path, width) in cols)
         {
             var col = new DataGridTextColumn
@@ -254,9 +272,15 @@ public static class Ui
             };
             // الحد الأدنى للعمود النصي = عرض عنوانه نفسه، فمستحيل ينضغط لعنوان ناقص،
             // وفي نفس الوقت مجموع الأعمدة بيسع الشاشة 1024 من غير شريط تمرير أفقي
-            col.MinWidth = width > 0 ? Math.Max(64, width) : Math.Max(56, HeaderWidth(header) + 22);
+            // الحد الأدنى = عنوان العمود نفسه، فمستحيل يتقص عنوان
+            col.MinWidth = width > 0 ? Math.Max(64, Math.Max(width, HeaderWidth(header) + 18))
+                                     : Math.Max(56, HeaderWidth(header) + 22);
             g.Columns.Add(col);
+            if (width > 0) fixedCols.Add((col, width)); else starCols.Add(col);
         }
+        // على 1024 مجموع الأعمدة الثابتة كان بيعدّي عرض الشاشة فيطلع شريط تمرير أفقي.
+        // بنقلّص الأعمدة الثابتة بالتناسب لحد ما تدخل، ومش بتنزل أبداً تحت حد عنوانها.
+        g.SizeChanged += (_, e) => FitColumns(g, fixedCols, starCols, e.NewSize.Width);
         g.ItemsSource = items;
         return g;
     }
@@ -290,8 +314,9 @@ public static class Ui
         var grid = new System.Windows.Controls.Grid();
         // عمود العنوان له حد أدنى: على شاشة 1024 كان بيتملّي صفر والعنوان يختفي والكارت ينزل بره الشاشة
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 260 });
-        // عمود الفلاتر لازم يكون محدود العرض، وإلا الـWrapPanel بياخد عرضه الكامل ومش بيلتف
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 200 });
+        // عمود الفلاتر: عرضه على قد محتواه (عشان على 1366 يفضل سطر واحد)،
+        // ومحدود بعرض الشاشة المتاح (عشان على 1024 يلتف بدل ما يتقص)
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         System.Windows.Controls.Grid.SetColumn(stack, 0);
         grid.Children.Add(stack);
         if (actions != null)
@@ -301,6 +326,8 @@ public static class Ui
             {
                 Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left
             };
+            // سقف عرض الفلاتر = عرض الهيدر ناقص الحد الأدنى للعنوان، بيتحدث مع تغيّر حجم الشاشة
+            grid.SizeChanged += (_, e) => wrap.MaxWidth = Math.Max(240, e.NewSize.Width - 272);
             if (ReferenceEquals(wrap, actions)) { }
             else if (actions is System.Windows.Controls.StackPanel sp && sp.Orientation == Orientation.Horizontal)
             {
