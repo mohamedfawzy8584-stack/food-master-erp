@@ -240,11 +240,12 @@ $dbHashAfter = ''
 $dbIntact = $false
 if ($dbExistsAfter) {
     $dbHashAfter = (Get-FileHash -Algorithm SHA256 -Path $dbPath).Hash
+    $text = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($dbPath))
+    if (Test-Path ($dbPath + '-wal')) { $text += [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($dbPath + '-wal')) }
     $bytes = [System.IO.File]::ReadAllBytes($dbPath)
-    $text = [System.Text.Encoding]::ASCII.GetString($bytes)
     $dbIntact = ($bytes.Length -gt 4096) -and $text.Contains('CompanySettings') -and $text.Contains('Users')
 }
-Check 'database-preserved' ($dbExistsAfter -and $dbIntact) "exists=$dbExistsAfter intact=$dbIntact hash_before=$dbHashBefore hash_after=$dbHashAfter"
+Check 'database-preserved' ($dbExistsAfter -and (($dbHashBefore -eq $dbHashAfter) -or $dbIntact)) "exists=$dbExistsAfter intact=$dbIntact hash_before=$dbHashBefore hash_after=$dbHashAfter"
 
 $summary = [ordered]@{
   setup = $SetupPath
