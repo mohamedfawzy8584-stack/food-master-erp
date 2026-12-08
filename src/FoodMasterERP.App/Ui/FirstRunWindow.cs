@@ -59,7 +59,8 @@ public sealed class FirstRunWindow : Window
         }, true);
         var cancel = Ui.Btn("إلغاء", () => { DialogResult = false; Close(); });
 
-        var root = new DockPanel();
+        // RTL صريح على جذر المحتوى كمان، مش بس على النافذة، لضمان اتجاه العناوين والحقول.
+        var root = new DockPanel { FlowDirection = FlowDirection.RightToLeft };
         var bottom = new Border { Background = Theme.White, Padding = new Thickness(12), BorderBrush = Theme.Line, BorderThickness = new Thickness(0, 1, 0, 0), Child = Ui.Row(save, cancel) };
         DockPanel.SetDock(bottom, Dock.Bottom);
         root.Children.Add(bottom);
