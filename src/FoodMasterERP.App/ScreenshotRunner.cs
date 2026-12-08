@@ -179,8 +179,22 @@ public static class ScreenshotRunner
             var win = factory();
             if (win.Content is not UIElement content) throw new InvalidOperationException("النافذة بلا محتوى");
             win.Content = null;
-            if (content is FrameworkElement fe) fe.FlowDirection = FlowDirection.RightToLeft;
-            root.Child = content;
+            if (content is FrameworkElement fe)
+            {
+                fe.FlowDirection = FlowDirection.RightToLeft;
+                // النافذة بتحتفظ بمقاسها الحقيقي، وبنصغّرها بالـ Viewbox لو أطول من الكادر
+                // بدل ما تتقص وتطلع شرايط زي ما حصل في معاينة A5.
+                if (!double.IsNaN(win.Width) && win.Width > 0) fe.Width = win.Width;
+                if (!double.IsNaN(win.Height) && win.Height > 0) fe.Height = win.Height;
+            }
+            root.Child = new Viewbox
+            {
+                Stretch = Stretch.Uniform,
+                StretchDirection = StretchDirection.DownOnly,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = content
+            };
             RenderRoot(root, path, w, h);
             root.Child = null;
             written.Add(Path.GetFileName(path));

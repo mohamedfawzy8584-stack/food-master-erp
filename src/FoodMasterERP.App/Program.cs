@@ -101,6 +101,12 @@ public static class Program
 
             var win = new MainWindow(services);
             app.MainWindow = win;
+            var openIdx = Array.IndexOf(args, "--open");
+            if (openIdx >= 0 && args.Length > openIdx + 1)
+            {
+                var openKey = args[openIdx + 1];
+                win.Loaded += (_, _) => win.Shell.Navigate(openKey);
+            }
             app.Run(win);
             return 0;
         }

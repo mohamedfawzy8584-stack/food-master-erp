@@ -6,8 +6,13 @@ public static class Money
     public const decimal Factor = 100m;
     public static long ToMinor(decimal v) => (long)decimal.Round(v * Factor, 0, MidpointRounding.AwayFromZero);
     public static decimal FromMinor(long v) => v / Factor;
-    public static string Text(long minor) => FromMinor(minor).ToString("N2");
-    public static string Text(decimal amount) => amount.ToString("N2");
+    /// <summary>قاعدة العرض: من غير كسور لما المبلغ صحيح، وبكسرين بس لما فيه قروش.</summary>
+    public static string Text(long minor) => Format(FromMinor(minor));
+    public static string Text(decimal amount) => Format(amount);
+    private static string Format(decimal amount)
+        => amount == decimal.Round(amount, 2) && amount == decimal.Round(amount, 0)
+            ? amount.ToString("N0")
+            : amount.ToString("N2");
 }
 
 public class CompanySettings
@@ -90,10 +95,10 @@ public class Product
     public long WholesalePriceMinor { get; set; }
     public decimal StockQty { get; set; }
 
-    public string PurchasePriceText => Money.FromMinor(PurchasePriceMinor).ToString("N2");
-    public string RetailPriceText => Money.FromMinor(RetailPriceMinor).ToString("N2");
-    public string WholesalePriceText => Money.FromMinor(WholesalePriceMinor).ToString("N2");
-    public string StockText => StockQty.ToString("N2");
+    public string PurchasePriceText => Money.Text(PurchasePriceMinor);
+    public string RetailPriceText => Money.Text(RetailPriceMinor);
+    public string WholesalePriceText => Money.Text(WholesalePriceMinor);
+    public string StockText => StockQty.ToString("0.###");
     public string StatusText => IsActive ? "نشط" : "موقوف";
     public override string ToString() => $"{Code} - {Name}";
 }
@@ -109,8 +114,8 @@ public class ProductUnit
     public long SalePriceMinor { get; set; }
     public long PurchasePriceMinor { get; set; }
     public string FactorText => FactorToBase.ToString("0.###");
-    public string SalePriceText => Money.FromMinor(SalePriceMinor).ToString("N2");
-    public string PurchasePriceText => Money.FromMinor(PurchasePriceMinor).ToString("N2");
+    public string SalePriceText => Money.Text(SalePriceMinor);
+    public string PurchasePriceText => Money.Text(PurchasePriceMinor);
 }
 
 /// <summary>عميل أو مورد. Kind = "Customer" أو "Supplier".</summary>
@@ -132,7 +137,7 @@ public class Party
     public bool IsActive { get; set; } = true;
     public decimal Balance { get; set; }
 
-    public string BalanceText => Balance.ToString("N2");
+    public string BalanceText => Money.Text(Balance);
     public string StatusText => IsActive ? "نشط" : "موقوف";
     public string KindText => Kind == "Customer" ? "عميل" : "مورد";
     public override string ToString() => string.IsNullOrWhiteSpace(Code) ? Name : $"{Code} - {Name}";
@@ -368,8 +373,8 @@ public class CashAccount
     public bool IsActive { get; set; } = true;
     public decimal Balance { get; set; }
     public string TypeText => AccountType == "Bank" ? "بنك" : "خزينة";
-    public string BalanceText => Balance.ToString("N2");
-    public string OpeningText => OpeningBalance.ToString("N2");
+    public string BalanceText => Money.Text(Balance);
+    public string OpeningText => Money.Text(OpeningBalance);
     public override string ToString() => Name;
 }
 
@@ -476,7 +481,7 @@ public class ReportTable
         if (v is string s) return s;
         if (v is DateTime dt) return dt.ToString("yyyy-MM-dd");
         if (v is long l) return format switch { "money" => Money.Text(l), "qty" => (l / 1000m).ToString("N3"), _ => l.ToString("N0") };
-        if (v is decimal d) return format switch { "money" => d.ToString("N2"), "qty" => d.ToString("N3"), "cost" => d.ToString("N4"), _ => d.ToString("N2") };
+        if (v is decimal d) return format switch { "money" => Money.Text(d), "qty" => d.ToString("N3"), "cost" => d.ToString("N4"), _ => d.ToString("N2") };
         if (v is int i) return i.ToString("N0");
         if (v is double db) return db.ToString("N2");
         return v.ToString() ?? "";

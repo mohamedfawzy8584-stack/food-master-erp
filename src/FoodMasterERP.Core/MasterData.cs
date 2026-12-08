@@ -463,7 +463,7 @@ public List<Party> Parties(string kind, string? search = null, bool activeOnly =
     {
         using var c = db.Open();
         var sql = @"SELECT p.Id,p.Code,COALESCE(p.Barcode,''),p.Name,COALESCE(u.Name,''),p.LoadCartons,p.MinQty,
-                           p.PurchasePrice,p.IsActive,
+                           COALESCE(NULLIF(pu.PurchasePrice,0),p.PurchasePrice),p.IsActive,
                            COALESCE(cu.Name,''),COALESCE(pu.FactorToBase,0),COALESCE(pu.SalePrice,0),
                            COALESCE((SELECT SUM(s.QtyBase) FROM StockBalances s WHERE s.ProductId=p.Id),0)
                     FROM Products p
@@ -482,7 +482,7 @@ public List<Party> Parties(string kind, string? search = null, bool activeOnly =
             list.Add(new ProductListRow
             {
                 Id = r.L(0), Code = r.S(1), Barcode = r.S(2), Name = r.S(3), BaseUnitName = r.S(4),
-                LoadCartons = (int)r.L(5), MinQty = r.D(6), CostMinor = Money.ToMinor(r.D(7)), IsActive = r.B(8),
+                LoadCartons = (int)r.L(5), MinQty = r.D(6), CostMinor = r.L(7), IsActive = r.B(8),
                 CartonUnitName = r.S(9), CartonFactor = r.D(10), CartonPriceMinor = r.L(11), StockQty = r.D(12)
             });
         return list;

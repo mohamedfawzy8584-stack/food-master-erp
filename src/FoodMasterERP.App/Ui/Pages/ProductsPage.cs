@@ -74,10 +74,26 @@ public sealed class ProductsPage : PageBase
         _search.Height = 42;
         _search.FontSize = 13;
         _search.BorderBrush = Theme.Line;
-        _search.Margin = new Thickness(0, 0, 12, 0);
+        _search.BorderThickness = new Thickness(1);
+        _search.Background = Theme.White;
+        _search.Foreground = Theme.Text;
+        _search.FontFamily = Theme.Font;
+        _search.Padding = new Thickness(12, 0, 12, 0);
         _search.VerticalContentAlignment = VerticalAlignment.Center;
-        SetColumn(_search, 0);
-        g.Children.Add(_search);
+        var searchHint = new TextBlock
+        {
+            Text = "ابحث بالاسم أو الكود أو الباركود…", FontSize = 13, Foreground = Theme.Muted,
+            FontFamily = Theme.Font, VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(14, 0, 0, 0), IsHitTestVisible = false
+        };
+        void SyncHint() => searchHint.Visibility = string.IsNullOrEmpty(_search.Text) ? Visibility.Visible : Visibility.Collapsed;
+        _search.TextChanged += (_, _) => SyncHint();
+        SyncHint();
+        var searchBox = new Grid { Margin = new Thickness(0, 0, 12, 0) };
+        searchBox.Children.Add(_search);
+        searchBox.Children.Add(searchHint);
+        SetColumn(searchBox, 0);
+        g.Children.Add(searchBox);
 
         _warehouses.Clear();
         _warehouses.AddRange(S.Md.Warehouses(true));

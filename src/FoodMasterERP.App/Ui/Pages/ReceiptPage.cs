@@ -105,13 +105,13 @@ public sealed class ReceiptPage : PageBase
     {
         _party.Width = double.NaN;
         _party.HorizontalAlignment = HorizontalAlignment.Stretch;
-        _party.Height = 42;
+        _party.Height = 38;
         _party.FontSize = 14;
         _party.FontWeight = FontWeights.Bold;
 
         _amount.Width = double.NaN;
         _amount.HorizontalAlignment = HorizontalAlignment.Stretch;
-        _amount.Height = 58;
+        _amount.Height = 52;
         _amount.FontSize = 24;
         _amount.FontWeight = FontWeights.Bold;
         _amount.TextAlignment = TextAlignment.Left;
@@ -123,7 +123,7 @@ public sealed class ReceiptPage : PageBase
 
         _cash.Width = double.NaN;
         _cash.HorizontalAlignment = HorizontalAlignment.Stretch;
-        _cash.Height = 42;
+        _cash.Height = 38;
         _cash.FontSize = 13.5;
 
         var seg = new Border
@@ -160,19 +160,19 @@ public sealed class ReceiptPage : PageBase
         save.Foreground = Theme.Navy;
         save.FontWeight = FontWeights.Bold;
         save.FontSize = 15;
-        save.Height = 46;
-        save.Margin = new Thickness(0, 16, 0, 0);
+        save.Height = 42;
+        save.Margin = new Thickness(0, 10, 0, 0);
         stack.Children.Add(save);
 
         var saveOnly = Ui.Btn("حفظ فقط", () => Save(false), false, false, 0);
-        saveOnly.Height = 44;
-        saveOnly.Margin = new Thickness(0, 10, 0, 0);
+        saveOnly.Height = 38;
+        saveOnly.Margin = new Thickness(0, 6, 0, 0);
         stack.Children.Add(saveOnly);
 
         return new Border
         {
             Background = Theme.White, BorderBrush = Theme.Line, BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(14), Padding = new Thickness(18, 14, 18, 14),
+            CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 10, 16, 10),
             Margin = new Thickness(0, 0, 14, 0),
             Child = new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
         };
@@ -181,7 +181,7 @@ public sealed class ReceiptPage : PageBase
     private static TextBlock Label(string text, double top = 0) => new()
     {
         Text = text, FontSize = 12.5, Foreground = Theme.Muted, FontFamily = Theme.Font,
-        Margin = new Thickness(0, top, 0, 5)
+        Margin = new Thickness(0, top == 0 ? 6 : top - 4, 0, 3)
     };
 
     private UIElement BuildAllocation()
@@ -298,7 +298,8 @@ public sealed class ReceiptPage : PageBase
         var open = S.Treasury.OpenDocuments(kind, party.Id);
         var due = open.Sum(x => x.GrandTotalMinor - x.PaidTotalMinor);
         _partyHint.Text = due > 0
-            ? "عليه " + Money.Text(due) + " ج.م — " + Ui.Count(open.Count, "فاتورة واحدة مفتوحة", "فاتورتين مفتوحتين", "فواتير مفتوحة")
+            ? "إجمالي المستحق عليه " + Money.Text(party.Balance) + " ج.م — منها " + Money.Text(due) + " ج.م في "
+              + Ui.Count(open.Count, "فاتورة واحدة مفتوحة", "فاتورتين مفتوحتين", "فواتير مفتوحة")
             : "مفيش فواتير مفتوحة — السند هيتسجل على حسابه كدفعة";
         if (_direction == "Payment")
             _partyHint.Text = due > 0

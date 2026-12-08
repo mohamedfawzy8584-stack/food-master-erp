@@ -385,7 +385,7 @@ public sealed class ShellView : Grid
     {
         var bar = new Border { Background = Theme.Navy, Padding = new Thickness(14, 0, 14, 0) };
         var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        _statusDb.Text = "قاعدة البيانات: " + S.Db.DbPath;
+        _statusDb.Text = "قاعدة البيانات: " + System.IO.Path.GetFileName(S.Db.DbPath);
         _statusDb.Foreground = Theme.White;
         _statusDb.FontSize = 10.5;
         _statusDb.FontFamily = Theme.Font;

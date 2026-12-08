@@ -168,25 +168,54 @@ public sealed class DashboardPage : PageBase
         _chart.Children.Clear();
         _chart.ColumnDefinitions.Clear();
         if (b.Week.Count == 0) return;
+
+        var weekTotal = b.Week.Sum(x => x.AmountMinor);
+        _chart.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        if (weekTotal <= 0)
+        {
+            _chart.Children.Add(new TextBlock
+            {
+                Text = "لسه مفيش مبيعات في آخر 7 أيام — أول فاتورة بيع هتظهر هنا.",
+                FontSize = 13, Foreground = Theme.Muted, FontFamily = Theme.Font,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 16, 10, 16)
+            });
+            return;
+        }
+
         var max = Math.Max(1, b.Week.Max(x => x.AmountMinor));
         for (var i = 0; i < b.Week.Count; i++)
         {
             var (label, amount) = b.Week[i];
             var isToday = i == b.Week.Count - 1;
-            _chart.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            if (i > 0) _chart.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             var col = new Grid { Margin = new Thickness(4, 0, 4, 0) };
-            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(0.001, max - amount), GridUnitType.Star) });
-            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(max * 0.015, amount), GridUnitType.Star) });
             col.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(0.001, max - amount), GridUnitType.Star) });
+            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(max * 0.03, amount), GridUnitType.Star) });
+            col.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            if (amount > 0)
+            {
+                var val = new TextBlock
+                {
+                    Text = Money.Text(amount), FontSize = 10.5, Foreground = Theme.Muted, FontFamily = Theme.Font,
+                    HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                    Margin = new Thickness(0, 0, 0, 3)
+                };
+                SetRow(val, 0);
+                col.Children.Add(val);
+            }
 
             var bar = new Border
             {
                 Background = isToday ? Theme.Gold : Theme.B(0xD8, 0xE1, 0xEA),
                 CornerRadius = new CornerRadius(5, 5, 0, 0),
-                ToolTip = Money.Text(amount)
+                ToolTip = Money.Text(amount),
+                MinHeight = amount > 0 ? 4 : 0
             };
-            SetRow(bar, 1);
+            SetRow(bar, 2);
             col.Children.Add(bar);
 
             var day = new TextBlock
@@ -195,12 +224,18 @@ public sealed class DashboardPage : PageBase
                 FontFamily = Theme.Font, HorizontalAlignment = HorizontalAlignment.Center,
                 FontWeight = isToday ? FontWeights.Bold : FontWeights.Normal, Margin = new Thickness(0, 6, 0, 0)
             };
-            SetRow(day, 2);
+            SetRow(day, 3);
             col.Children.Add(day);
 
             SetColumn(col, i);
             _chart.Children.Add(col);
         }
+
+        // خط الأساس: بيمنع الشارت إنه يبان كأنه بايظ لما الأرقام صغيرة.
+        var baseline = new Border { Height = 1, Background = Theme.Line, VerticalAlignment = VerticalAlignment.Bottom };
+        SetRow(baseline, 2);
+        Grid.SetColumnSpan(baseline, b.Week.Count);
+        _chart.Children.Add(baseline);
     }
 
     /// <summary>تاريخ المستند بالعربي: "النهارده" لو النهارده، وإلا يوم وشهر.</summary>

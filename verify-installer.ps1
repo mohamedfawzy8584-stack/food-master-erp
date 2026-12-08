@@ -266,6 +266,35 @@ $entryAfterName = 'none'
 if ($entryAfter) { $entryAfterName = $entryAfter[0].DisplayName }
 Check 'uninstaller-unregistered' ($null -eq $entryAfter) "remaining=$entryAfterName"
 
+# إثبات من طرف تاني: نفس الشاشة في نافذة حقيقية على سطح المكتب، مش في هارنس الرسم بس.
+$realShot = Join-Path $OutDir '05_products_real_window.png'
+$realOk = $false
+$fixtureDb = Join-Path (Get-Location) 'tests\FoodMasterERP.Tests\Fixtures\v1_0_95.db'
+if ((Test-Path $fixtureDb) -and (Test-Path $exePath)) {
+  $backupDb = $dbPath + '.orig'
+  try {
+    if (Test-Path $dbPath) { Copy-Item $dbPath $backupDb -Force }
+    Copy-Item $fixtureDb $dbPath -Force
+    $realApp = Start-Process -FilePath $exePath -ArgumentList '--open','products' -PassThru
+    $realProc = $null
+    for ($i = 0; $i -lt 40; $i++) {
+      Start-Sleep -Milliseconds 750
+      $realProc = Get-Process -Id $realApp.Id -ErrorAction SilentlyContinue
+      if ($realProc -and $realProc.MainWindowHandle -ne [IntPtr]::Zero) { break }
+    }
+    if ($realProc -and $realProc.MainWindowHandle -ne [IntPtr]::Zero) {
+      Start-Sleep -Seconds 2
+      $realOk = Save-Window $realProc.MainWindowHandle $realShot
+    }
+  } catch { Write-Host ("real-window error: " + $_) }
+  finally {
+    Get-Process -Name 'FoodMasterERP' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+    if (Test-Path $backupDb) { Copy-Item $backupDb $dbPath -Force; Remove-Item $backupDb -Force -ErrorAction SilentlyContinue }
+  }
+}
+Check 'real-window-products' ($realOk -and (Test-Path $realShot)) $realShot
+
 $dbExistsAfter = Test-Path $dbPath
 $dbHashAfter = ''
 $dbIntact = $false

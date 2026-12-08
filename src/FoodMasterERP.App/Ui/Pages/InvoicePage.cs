@@ -24,7 +24,7 @@ public sealed class InvoicePage : PageBase
     private readonly TextBox _discount = Ui.Tb("0", 90);
     private readonly TextBox _additional = Ui.Tb("0", 90);
     private readonly TextBox _paid = Ui.Tb("0", 90);
-    private readonly TextBlock _lblSub = Ui.T(0.ToString("N2"), 13, true);
+    private readonly TextBlock _lblSub = Ui.T("0", 13, true);
     private readonly TextBlock _lblTax = Ui.T("0.00", 13, true);
     private readonly TextBlock _lblDisc = Ui.T("0.00", 13, true);
     private readonly TextBlock _lblGrand = Ui.T("0.00", 16, true, Theme.Green);
