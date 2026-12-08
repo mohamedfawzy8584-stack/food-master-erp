@@ -1,0 +1,94 @@
+{
+  "setup": "D:\\a\\food-master-erp\\food-master-erp\\dist\\FOOD_MASTER_ERP_setup_v1.0.110.exe",
+  "data_root": "C:\\Users\\runneradmin\\AppData\\Local\\FoodMasterERP",
+  "checks": {
+    "existing-database-before-install": {
+      "ok": true,
+      "detail": "db=C:\\Users\\runneradmin\\AppData\\Local\\FoodMasterERP\\foodmaster.db hash=31B0F6669E49303BEA772658C76CD8557D01840C6B7B51F2EED54C4C0A44D4FF"
+    },
+    "setup-exit-code": {
+      "ok": true,
+      "detail": "exit=0"
+    },
+    "installed-exe": {
+      "ok": true,
+      "detail": "C:\\Users\\runneradmin\\AppData\\Local\\FoodMasterERP\\app\\FoodMasterERP.exe"
+    },
+    "installed-exe-size": {
+      "ok": true,
+      "detail": "bytes=164352"
+    },
+    "desktop-shortcut": {
+      "ok": true,
+      "detail": "C:\\Users\\runneradmin\\Desktop\\FOOD MASTER ERP.lnk"
+    },
+    "start-menu-shortcut": {
+      "ok": true,
+      "detail": "C:\\Users\\runneradmin\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\FOOD MASTER ERP.lnk"
+    },
+    "desktop-shortcut-target": {
+      "ok": true,
+      "detail": "target=C:\\Users\\runneradmin\\AppData\\Local\\FoodMasterERP\\app\\FoodMasterERP.exe icon=C:\\Users\\runneradmin\\AppData\\Local\\FoodMasterERP\\app\\FoodMasterERP.exe,0"
+    },
+    "desktop-shortcut-icon": {
+      "ok": true,
+      "detail": "icon=C:\\Users\\runneradmin\\AppData\\Local\\FoodMasterERP\\app\\FoodMasterERP.exe,0"
+    },
+    "shortcut-icon-extracted": {
+      "ok": true,
+      "detail": "installer-evidence\\04_desktop_shortcut_icon.png"
+    },
+    "uninstaller-registered": {
+      "ok": true,
+      "detail": "DisplayName=FOOD MASTER ERP UninstallString=\"C:\\Users\\runneradmin\\AppData\\Local\\FoodMasterERP\\app\\unins000.exe\""
+    },
+    "installed-selftest": {
+      "ok": true,
+      "detail": "exit=0"
+    },
+    "installed-screenshots": {
+      "ok": false,
+      "detail": "exit=-1 manifest=FOOD MASTER ERP - لقطات الشاشة | المقاس: 1366x768 | قاعدة البيانات: نسخة مؤقتة فارغة، بدون أي بيانات وهمية. | الرسم: جذر ثابت المقاس بدون نافذة (بدون window chrome). | تم إنشاء 29 صورة، فشل 1. |  | OK   01_dashboard.png   شاشة النهارده | OK   02_sales-new.png   فاتورة بيع جديدة | OK   03_sales-list.png   فواتير البيع | OK   04_quotes.png   عروض الأسعار | OK   05_sales-returns.png   مرتجع بيع | OK   06_purchase-new.png   فاتورة شراء | OK   07_purchase-list.png   فواتير الشراء | OK   08_purchase-orders.png   أوامر الشراء | OK   09_purchase-returns.png   مرتجع شراء | OK   10_transfer.png   تحويل بين المخازن | OK   11_adjust.png   تسوية مخزون | OK   12_stock.png   المخزون والأرصدة | OK   13_itemcard.png   كارت صنف | OK   14_products.png   الأصناف | OK   15_lookups.png   البيانات الأساسية | OK   16_customers.png   العملاء | OK   17_suppliers.png   الموردون | OK   18_receipt.png   سند قبض | OK   19_payment.png   سند صرف | OK   20_accounts.png   الحسابات | OK   21_treasury.png   الخزينة والبنوك | OK   22_cash.png   المقبوضات والمدفوعات | OK   23_statements.png   كشف حساب عميل | OK   24_reports.png   التقارير | OK   25_settings.png   الإعدادات والنسخ الاحتياطي | OK   26_users.png   المستخدمون والصلاحيات | OK   27_audit.png   سجل التدقيق | OK   29_first-run.png    | OK   30_report-preview.png    | FAIL nav-hover: InvalidOperationException: تباين بند القائمة عند المرور ضعيف (فرق الإضاءة -255) | "
+    },
+    "installed-dashboard-rendered": {
+      "ok": true,
+      "detail": "D:\\a\\food-master-erp\\food-master-erp\\installer-evidence\\app-shots\\01_dashboard.png"
+    },
+    "desktop-screenshot": {
+      "ok": true,
+      "detail": "installer-evidence\\01_desktop_with_icon.png"
+    },
+    "app-opened-from-desktop-icon": {
+      "ok": true,
+      "detail": "pid=2524 window=الإعداد الأولي - FOOD MASTER ERP shot=installer-evidence\\02_app_opened_from_desktop_icon.png"
+    },
+    "uninstaller-exe": {
+      "ok": true,
+      "detail": "C:\\Users\\runneradmin\\AppData\\Local\\FoodMasterERP\\app\\unins000.exe"
+    },
+    "app-folder-removed": {
+      "ok": true,
+      "detail": "C:\\Users\\runneradmin\\AppData\\Local\\FoodMasterERP\\app"
+    },
+    "desktop-shortcut-removed": {
+      "ok": true,
+      "detail": "C:\\Users\\runneradmin\\Desktop\\FOOD MASTER ERP.lnk"
+    },
+    "start-menu-shortcut-removed": {
+      "ok": true,
+      "detail": "remaining=none"
+    },
+    "uninstaller-unregistered": {
+      "ok": true,
+      "detail": "remaining=none"
+    },
+    "database-preserved": {
+      "ok": true,
+      "detail": "exists=True intact=False hash_before=31B0F6669E49303BEA772658C76CD8557D01840C6B7B51F2EED54C4C0A44D4FF hash_after=31B0F6669E49303BEA772658C76CD8557D01840C6B7B51F2EED54C4C0A44D4FF"
+    }
+  },
+  "failed": [
+    "installed-screenshots"
+  ],
+  "warnings": []
+}
