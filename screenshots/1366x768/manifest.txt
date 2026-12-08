@@ -2,7 +2,7 @@ FOOD MASTER ERP - لقطات الشاشة
 المقاس: 1366x768
 قاعدة البيانات: نسخة مؤقتة فارغة، بدون أي بيانات وهمية.
 الرسم: جذر ثابت المقاس بدون نافذة (بدون window chrome).
-تم إنشاء 25 صورة، فشل 0.
+تم إنشاء 26 صورة، فشل 0.
 
 OK   01_dashboard.png   لوحة التحكم
 OK   02_sales-new.png   فاتورة بيع جديدة
@@ -27,5 +27,6 @@ OK   20_statements.png   كشوف الحسابات
 OK   21_reports.png   التقارير
 OK   22_settings.png   الإعدادات والنسخ الاحتياطي
 OK   23_audit.png   سجل التدقيق
-OK   24_first-run.png   
-OK   25_report-preview.png   
+OK   24_nav-hover.png   
+OK   25_first-run.png   
+OK   26_report-preview.png   
