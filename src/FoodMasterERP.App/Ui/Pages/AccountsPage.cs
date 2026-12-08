@@ -65,7 +65,7 @@ public sealed class AccountsPage : PageBase
 
         var custCard = Card();
         var custInner = new StackPanel();
-        custInner.Children.Add(ColumnTitle("أكبر 5 عملاء عليهم آجل"));
+        custInner.Children.Add(ColumnTitle("اللي عليهم آجل — الأكبر أولاً"));
         custInner.Children.Add(_customers);
         custInner.Children.Add(_custFoot);
         custCard.Child = custInner;
@@ -74,7 +74,7 @@ public sealed class AccountsPage : PageBase
 
         var supCard = Card();
         var supInner = new StackPanel();
-        supInner.Children.Add(ColumnTitle("مستحقات الموردين — أقرب 4 استحقاقاً"));
+        supInner.Children.Add(ColumnTitle("مستحقات الموردين — الأقرب استحقاقاً"));
         supInner.Children.Add(_suppliers);
         supInner.Children.Add(_supFoot);
         var netBox = new Border
