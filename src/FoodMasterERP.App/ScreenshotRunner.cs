@@ -250,7 +250,12 @@ public static class ScreenshotRunner
 
         // نفس تنظيف منتقي التاريخ اللي بيحصل في النافذة الحقيقية، عشان اللقطة تشبه الشاشة فعلاً
         foreach (var dp in Descendants(root).OfType<System.Windows.Controls.DatePicker>().ToList())
+        {
+            // أي منتقي تاريخ في البرنامج لازم يبقى فيه تاريخ — الفاضي معناه فلتر مش شغال
+            if (dp.SelectedDate == null)
+                throw new InvalidOperationException("منتقي تاريخ ظاهر من غير تاريخ محدد");
             FoodMasterERP.App.Ui.Ui.CleanDatePicker(dp);
+        }
         root.UpdateLayout();
         Pump();
 
