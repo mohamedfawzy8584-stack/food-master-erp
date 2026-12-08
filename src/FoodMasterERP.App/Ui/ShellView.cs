@@ -33,6 +33,9 @@ public sealed class ShellView : Grid
         Children.Add(top);
         Children.Add(body);
         Children.Add(status);
+
+        // بدون السطر ده كانت منطقة المحتوى تبدأ فاضية لأن مفيش حاجة بتنادي Navigate عند بدء التشغيل.
+        Navigate("dashboard");
     }
 
     private UIElement BuildTopBar()
@@ -198,6 +201,9 @@ public sealed class ShellView : Grid
         bar.Child = panel;
         return bar;
     }
+
+    /// <summary>الشاشة المعروضة حالياً (تُستخدم في اختبارات الرسم).</summary>
+    public PageBase? CurrentPage => _host.Content as PageBase;
 
     public void Navigate(string key)
     {
