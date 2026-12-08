@@ -78,7 +78,21 @@ public static class Program
 
             services.Users.EnsureAdmin();
 
-            if (!services.Md.Warehouses().Any() || string.IsNullOrWhiteSpace(services.Settings.CompanyName))
+            var openArgIdx = Array.IndexOf(args, "--open");
+            var evidenceKey = openArgIdx >= 0 && args.Length > openArgIdx + 1 ? args[openArgIdx + 1] : null;
+
+            // فتح شاشة محددة في نافذة حقيقية (للأدلة والفحص البصري) — من غير معالج أول تشغيل.
+            if (evidenceKey == "a5")
+            {
+                var inv = services.Docs.List("SalesInvoice", "Posted", null, null, null, null, null, null, 1).FirstOrDefault();
+                if (inv == null) { Console.Error.WriteLine("مفيش فاتورة بيع مرحّلة لمعاينتها."); return 4; }
+                var a5 = new A5PreviewWindow(services, inv, services.Docs.Items(inv.Id));
+                app.MainWindow = a5;
+                app.Run(a5);
+                return 0;
+            }
+
+            if (evidenceKey == null && (!services.Md.Warehouses().Any() || string.IsNullOrWhiteSpace(services.Settings.CompanyName)))
             {
                 var setup = new FirstRunWindow(services);
                 if (setup.ShowDialog() != true)
@@ -101,12 +115,8 @@ public static class Program
 
             var win = new MainWindow(services);
             app.MainWindow = win;
-            var openIdx = Array.IndexOf(args, "--open");
-            if (openIdx >= 0 && args.Length > openIdx + 1)
-            {
-                var openKey = args[openIdx + 1];
-                win.Loaded += (_, _) => win.Shell.Navigate(openKey);
-            }
+            if (evidenceKey != null)
+                win.Loaded += (_, _) => win.Shell.Navigate(evidenceKey);
             app.Run(win);
             return 0;
         }

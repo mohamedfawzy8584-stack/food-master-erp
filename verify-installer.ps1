@@ -275,6 +275,34 @@ if ((Test-Path $fixtureDb) -and (Test-Path $exePath)) {
 }
 Check 'real-window-products' ($realOk -and (Test-Path $realShot)) $realShot
 
+# نفس الإثبات لمعاينة A5 (FlowDocumentPageViewer مش بيترسم في الهارنس، لازم نافذة حقيقية)
+$a5Shot = Join-Path $OutDir '06_a5_real_window.png'
+$a5Ok = $false
+if ((Test-Path $fixtureDb) -and (Test-Path $exePath)) {
+  $backupDb2 = $dbPath + '.orig2'
+  try {
+    if (Test-Path $dbPath) { Copy-Item $dbPath $backupDb2 -Force }
+    Copy-Item $fixtureDb $dbPath -Force
+    $a5App = Start-Process -FilePath $exePath -ArgumentList '--open','a5' -PassThru
+    $a5Proc = $null
+    for ($i = 0; $i -lt 40; $i++) {
+      Start-Sleep -Milliseconds 750
+      $a5Proc = Get-Process -Id $a5App.Id -ErrorAction SilentlyContinue
+      if ($a5Proc -and $a5Proc.MainWindowHandle -ne [IntPtr]::Zero) { break }
+    }
+    if ($a5Proc -and $a5Proc.MainWindowHandle -ne [IntPtr]::Zero) {
+      Start-Sleep -Seconds 3
+      $a5Ok = Save-Window $a5Proc.MainWindowHandle $a5Shot
+    }
+  } catch { Write-Host ("a5 real-window error: " + $_) }
+  finally {
+    Get-Process -Name 'FoodMasterERP' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+    if (Test-Path $backupDb2) { Copy-Item $backupDb2 $dbPath -Force; Remove-Item $backupDb2 -Force -ErrorAction SilentlyContinue }
+  }
+}
+Check 'real-window-a5' ($a5Ok -and (Test-Path $a5Shot)) $a5Shot
+
 $unins = Join-Path $appDir 'unins000.exe'
 Check 'uninstaller-exe' (Test-Path $unins) $unins
 if (Test-Path $unins) {
