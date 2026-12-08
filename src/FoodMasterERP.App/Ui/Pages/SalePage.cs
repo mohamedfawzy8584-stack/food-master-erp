@@ -798,6 +798,20 @@ public sealed class SalePage : PageBase
             var id = S.Docs.Save(doc, lines, true);
             var saved = S.Docs.Get(id);
             if (saved == null) { Ui.Warn("اتحفظت الفاتورة بس مش قادر أقراها."); return; }
+
+            // البيع النقدي بيتسجل كسند قبض على نفس الفاتورة، عشان الخزنة وحساب العميل يفضلوا مظبوطين.
+            if (_cash)
+            {
+                var cashAccount = S.Treasury.CashAccounts(true).FirstOrDefault();
+                if (cashAccount != null)
+                    S.Treasury.SavePayment(new Payment
+                    {
+                        PaymentDate = Ui.Today, Direction = "Receipt", PartyType = "Customer",
+                        PartyId = saved.PartyId, CashAccountId = cashAccount.Id, Method = "نقدي",
+                        AmountMinor = saved.GrandTotalMinor, Notes = "تحصيل نقدي فاتورة " + saved.DocumentNo
+                    }, new List<(long, long)> { (id, saved.GrandTotalMinor) });
+            }
+
             Ui.Info("تم ترحيل الفاتورة " + saved.DocumentNo + ".");
             if (print) new A5PreviewWindow(S, saved, S.Docs.Items(id)).ShowDialog();
             NewDoc();

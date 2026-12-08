@@ -8,7 +8,7 @@ public static class PageMap
     {
         "dashboard" => new DashboardPage(s, shell),
         "sales-new" => new SalePage(s, shell),
-        "purchase-new" => new InvoicePage(s, shell, "PurchaseInvoice"),
+        "purchase-new" => new PurchasePage(s, shell),
         "sales-returns" => new InvoicePage(s, shell, "SalesReturn"),
         "purchase-returns" => new InvoicePage(s, shell, "PurchaseReturn"),
         "quotes" => new InvoicePage(s, shell, "Quotation"),

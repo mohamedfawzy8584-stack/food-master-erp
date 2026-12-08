@@ -28,7 +28,7 @@ public static class ScreenshotRunner
     private static readonly Dictionary<string, string> PageNames = new()
     {
         ["dashboard"] = "شاشة النهارده", ["sales-new"] = "فاتورة بيع جديدة", ["sales-list"] = "فواتير البيع",
-        ["quotes"] = "عروض الأسعار", ["sales-returns"] = "مرتجع بيع", ["purchase-new"] = "فاتورة شراء جديدة",
+        ["quotes"] = "عروض الأسعار", ["sales-returns"] = "مرتجع بيع", ["purchase-new"] = "فاتورة شراء",
         ["purchase-list"] = "فواتير الشراء", ["purchase-orders"] = "أوامر الشراء", ["purchase-returns"] = "مرتجع شراء",
         ["transfer"] = "تحويل بين المخازن", ["adjust"] = "تسوية مخزون", ["stock"] = "المخزون والأرصدة",
         ["itemcard"] = "كارت صنف", ["products"] = "الأصناف", ["lookups"] = "البيانات الأساسية",
