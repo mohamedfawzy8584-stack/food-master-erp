@@ -306,6 +306,39 @@ catch (Exception ex)
 }
 Check("قاعدة فاضية جديدة: كل استعلامات التهيئة والبدء تعمل", startupError == "", startupError);
 
+// ---------------- المستخدمون والصلاحيات ----------------
+Console.WriteLine();
+Console.WriteLine("--- المستخدمون والصلاحيات ---");
+var users = new Users(db);
+var adminUser = users.EnsureAdmin();
+Check("مستخدم افتراضي واحد (admin) بدون كلمة مرور", users.Count() == 1 && adminUser.Username == "admin" && !adminUser.HasPassword && adminUser.Role == Roles.Admin);
+Check("إنشاء المدير الافتراضي لا يتكرر", users.EnsureAdmin().Id == adminUser.Id && users.Count() == 1);
+Throws("رفض اسم دخول مكرر", () => users.Create("ADMIN", "مكرر", Roles.Manager, null));
+Throws("رفض كلمة مرور أقل من 6 حروف", () => users.SetPassword(adminUser.Id, "123"));
+users.SetPassword(adminUser.Id, "Strong#2026");
+var storedHash = "";
+using (var hc = db.Open())
+using (var hcmd = hc.Cmd("SELECT PasswordHash FROM Users WHERE Id=@id"))
+{
+    hcmd.P("@id", adminUser.Id);
+    storedHash = (hcmd.ExecuteScalar() as string) ?? "";
+}
+Check("كلمة المرور متخزنة PBKDF2 وليست نصاً صريحاً", storedHash.StartsWith("PBKDF2$") && !storedHash.Contains("Strong#2026"));
+Check("دخول بكلمة المرور الصحيحة", users.Authenticate("admin", "Strong#2026") != null);
+Check("رفض كلمة مرور غلط", users.Authenticate("admin", "wrong#2026") == null);
+var viewerUser = users.Create("viewer1", "مطّلع تجريبي", Roles.Viewer, "Viewer#2026");
+Check("إنشاء مستخدم بدور مطّلع", viewerUser.Role == Roles.Viewer && viewerUser.IsActive && viewerUser.HasPassword);
+Check("صلاحيات المطّلع: قراءة فقط", !Roles.CanOperate(viewerUser.Role) && !Roles.CanManageUsers(viewerUser.Role));
+Check("صلاحيات مدير العمليات: يشغّل ولا يدير المستخدمين", Roles.CanOperate(Roles.Manager) && !Roles.CanManageUsers(Roles.Manager));
+users.SetActive(viewerUser.Id, false);
+Check("تعطيل مستخدم يمنع دخوله", users.Authenticate("viewer1", "Viewer#2026") == null);
+Throws("منع تعطيل آخر مدير نظام", () => users.SetActive(adminUser.Id, false));
+Throws("منع تحويل آخر مدير نظام لدور أقل", () => users.Update(adminUser.Id, "مدير النظام", Roles.Viewer));
+users.LoginEnabled = true;
+Check("تفعيل تسجيل الدخول يتحفظ ويمكن الدخول", users.LoginEnabled && users.CanSignIn());
+users.LoginEnabled = false;
+Check("إيقاف تسجيل الدخول يتحفظ", !users.LoginEnabled);
+
 Console.WriteLine();
 Console.WriteLine($"النتيجة: نجح {pass} / فشل {fail}");
 if (fail > 0)
