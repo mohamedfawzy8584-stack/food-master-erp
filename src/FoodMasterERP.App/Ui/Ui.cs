@@ -301,6 +301,8 @@ public static class Ui
                 Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left
             };
             if (!ReferenceEquals(wrap, actions)) wrap.Children.Add(actions);
+            // عمود الفلاتر لو أخد عرضه الكامل مش بيلتف، بيمتد بره الشاشة ويتقص (زر بحث كان بيتقص على 1024)
+            grid.SizeChanged += (_, e) => wrap.MaxWidth = Math.Max(180, e.NewSize.Width - 268);
             System.Windows.Controls.Grid.SetColumn(wrap, 1);
             grid.Children.Add(wrap);
         }
