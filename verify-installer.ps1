@@ -1,0 +1,237 @@
+# Installs FOOD MASTER ERP in a clean Windows session, proves the shortcuts and the
+# installed app work, captures evidence images, then uninstalls and proves the data survived.
+param(
+  [Parameter(Mandatory=$true)][string]$SetupPath,
+  [string]$OutDir = 'installer-evidence'
+)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Windows.Forms
+
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public class FMNative {
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr hdcBlt, uint nFlags);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out FMRECT lpRect);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+  [DllImport("shell32.dll", CharSet=CharSet.Auto)] public static extern IntPtr SHGetFileInfo(string pszPath, uint dwFileAttributes, ref FMSHFILEINFO psfi, uint cbFileInfo, uint uFlags);
+  [StructLayout(LayoutKind.Sequential)] public struct FMRECT { public int Left; public int Top; public int Right; public int Bottom; }
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Auto)] public struct FMSHFILEINFO {
+    public IntPtr hIcon; public int iIcon; public uint dwAttributes;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=260)] public string szDisplayName;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=80)] public string szTypeName;
+  }
+}
+'@
+
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$results = [ordered]@{}
+$fail = New-Object System.Collections.ArrayList
+
+function Check([string]$name, [bool]$ok, [string]$detail) {
+  $script:results[$name] = [ordered]@{ ok = $ok; detail = $detail }
+  if ($ok) { Write-Host ("PASS  {0}  {1}" -f $name, $detail) }
+  else { Write-Host ("FAIL  {0}  {1}" -f $name, $detail); [void]$script:fail.Add($name) }
+}
+
+function Test-Blank([string]$path) {
+  $bmp = [System.Drawing.Bitmap]::FromFile($path)
+  $min = 255; $max = 0
+  $stepX = [Math]::Max(1, [int]($bmp.Width / 60))
+  $stepY = [Math]::Max(1, [int]($bmp.Height / 60))
+  for ($y = 0; $y -lt $bmp.Height; $y += $stepY) {
+    for ($x = 0; $x -lt $bmp.Width; $x += $stepX) {
+      $c = $bmp.GetPixel($x, $y)
+      $l = [int](0.299 * $c.R + 0.587 * $c.G + 0.114 * $c.B)
+      if ($l -lt $min) { $min = $l }
+      if ($l -gt $max) { $max = $l }
+    }
+  }
+  $bmp.Dispose()
+  return (($max - $min) -lt 25)
+}
+
+function Save-Screen([string]$path) {
+  $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+  $bmp = New-Object System.Drawing.Bitmap($b.Width, $b.Height)
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+  $g.Dispose()
+  $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+  $bmp.Dispose()
+}
+
+function Save-Window([IntPtr]$hwnd, [string]$path) {
+  $r = New-Object FMNative+FMRECT
+  [void][FMNative]::GetWindowRect($hwnd, [ref]$r)
+  $w = $r.Right - $r.Left; $h = $r.Bottom - $r.Top
+  if ($w -le 0 -or $h -le 0) { return $false }
+  $bmp = New-Object System.Drawing.Bitmap($w, $h)
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $hdc = $g.GetHdc()
+  $ok = [FMNative]::PrintWindow($hwnd, $hdc, 2)
+  $g.ReleaseHdc($hdc)
+  $g.Dispose()
+  $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+  $bmp.Dispose()
+  if ($ok -and -not (Test-Blank $path)) { return $true }
+  try {
+    [void][FMNative]::SetForegroundWindow($hwnd)
+    Start-Sleep -Milliseconds 700
+    $bmp2 = New-Object System.Drawing.Bitmap($w, $h)
+    $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
+    $g2.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp2.Size)
+    $g2.Dispose()
+    $bmp2.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+    $bmp2.Dispose()
+    return (-not (Test-Blank $path))
+  } catch { return $false }
+}
+
+$desktop = [Environment]::GetFolderPath('Desktop')
+$startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+$dataRoot = Join-Path $env:LOCALAPPDATA 'FoodMasterERP'
+$dbPath = Join-Path $dataRoot 'foodmaster.db'
+$appDir = Join-Path $dataRoot 'app'
+$exePath = Join-Path $appDir 'FoodMasterERP.exe'
+$desktopLnk = Join-Path $desktop 'FOOD MASTER ERP.lnk'
+$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+
+Write-Host "SETUP: $SetupPath"
+Write-Host "DATA : $dataRoot"
+
+$dbExistsBefore = Test-Path $dbPath
+$dbHashBefore = ''
+if ($dbExistsBefore) { $dbHashBefore = (Get-FileHash -Algorithm SHA256 -Path $dbPath).Hash }
+Check 'existing-database-before-install' $dbExistsBefore "db=$dbPath hash=$dbHashBefore"
+
+$p = Start-Process -FilePath $SetupPath -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/TASKS="desktopicon"' -Wait -PassThru
+Check 'setup-exit-code' ($p.ExitCode -eq 0) "exit=$($p.ExitCode)"
+Start-Sleep -Seconds 3
+
+Check 'installed-exe' (Test-Path $exePath) $exePath
+$installedSize = 0
+if (Test-Path $exePath) { $installedSize = (Get-Item $exePath).Length }
+Check 'installed-exe-size' ($installedSize -gt 100000) "bytes=$installedSize"
+
+Check 'desktop-shortcut' (Test-Path $desktopLnk) $desktopLnk
+$smLnk = $null
+$found = Get-ChildItem -Path $startMenu -Recurse -Filter '*.lnk' -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'FOOD MASTER ERP*' }
+if ($found) { $smLnk = $found[0].FullName }
+Check 'start-menu-shortcut' ($null -ne $smLnk) "$smLnk"
+
+if (Test-Path $desktopLnk) {
+  $ws = New-Object -ComObject WScript.Shell
+  $sc = $ws.CreateShortcut($desktopLnk)
+  Check 'desktop-shortcut-target' ($sc.TargetPath -eq $exePath) "target=$($sc.TargetPath) icon=$($sc.IconLocation)"
+  Check 'desktop-shortcut-icon' ($sc.IconLocation -like '*FoodMasterERP.exe*') "icon=$($sc.IconLocation)"
+  $info = New-Object FMNative+FMSHFILEINFO
+  $res = [FMNative]::SHGetFileInfo($desktopLnk, 0, [ref]$info, [System.Runtime.InteropServices.Marshal]::SizeOf($info), 0x100)
+  if ($info.hIcon -ne [IntPtr]::Zero) {
+    $ico = [System.Drawing.Icon]::FromHandle($info.hIcon)
+    $bmpIco = $ico.ToBitmap()
+    $iconPng = Join-Path $OutDir '04_desktop_shortcut_icon.png'
+    $bmpIco.Save($iconPng, [System.Drawing.Imaging.ImageFormat]::Png)
+    $bmpIco.Dispose(); $ico.Dispose()
+    Check 'shortcut-icon-extracted' (Test-Path $iconPng) $iconPng
+  } else {
+    Check 'shortcut-icon-extracted' $false 'SHGetFileInfo returned no icon'
+  }
+}
+
+$entry = Get-ChildItem $uninstallKey -ErrorAction SilentlyContinue | ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.DisplayName -like 'FOOD MASTER ERP*' }
+$entryName = '-'; $entryCmd = '-'
+if ($entry) { $entryName = $entry[0].DisplayName; $entryCmd = $entry[0].UninstallString }
+Check 'uninstaller-registered' ($null -ne $entry) "DisplayName=$entryName UninstallString=$entryCmd"
+
+$self = Start-Process -FilePath $exePath -ArgumentList '--selftest' -Wait -PassThru
+Check 'installed-selftest' ($self.ExitCode -eq 0) "exit=$($self.ExitCode)"
+
+$shots = Join-Path (Get-Location) 'installer-evidence\app-shots'
+if (Test-Path $shots) { Remove-Item -Recurse -Force $shots }
+$rs = Start-Process -FilePath $exePath -ArgumentList '--screenshots', $shots, '1366x768' -Wait -PassThru
+$manifest = Join-Path $shots 'manifest.txt'
+$manifestText = ''
+if (Test-Path $manifest) { $manifestText = (Get-Content $manifest -Raw) -replace "`r?`n", ' | ' }
+Check 'installed-screenshots' (($rs.ExitCode -eq 0) -and (Test-Path $manifest)) "exit=$($rs.ExitCode) manifest=$manifestText"
+$dash = Get-ChildItem -Path $shots -Filter '*dashboard*.png' -ErrorAction SilentlyContinue | Select-Object -First 1
+$dashPath = 'no dashboard png'
+if ($dash) { $dashPath = $dash.FullName }
+Check 'installed-dashboard-rendered' ($null -ne $dash) $dashPath
+
+Start-Sleep -Seconds 2
+$deskShot = Join-Path $OutDir '01_desktop_with_icon.png'
+Save-Screen $deskShot
+Check 'desktop-screenshot' ((Test-Path $deskShot) -and -not (Test-Blank $deskShot)) $deskShot
+
+$launched = $false
+$appShot = Join-Path $OutDir '02_app_opened_from_desktop_icon.png'
+if (Test-Path $desktopLnk) {
+  Start-Process -FilePath $desktopLnk
+  $proc = $null
+  for ($i = 0; $i -lt 40; $i++) {
+    Start-Sleep -Milliseconds 750
+    $proc = Get-Process -Name 'FoodMasterERP' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
+    if ($proc) { break }
+  }
+  if ($proc) {
+    Start-Sleep -Seconds 3
+    $launched = Save-Window $proc.MainWindowHandle $appShot
+    Check 'app-opened-from-desktop-icon' $launched "pid=$($proc.Id) window=$($proc.MainWindowTitle) shot=$appShot"
+    Start-Sleep -Milliseconds 500
+    $screenShot = Join-Path $OutDir '03_app_window_fullscreen.png'
+    Save-Screen $screenShot
+    Start-Sleep -Milliseconds 300
+    Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+  } else {
+    Check 'app-opened-from-desktop-icon' $false 'no window appeared from the shortcut'
+  }
+} else {
+  Check 'app-opened-from-desktop-icon' $false 'desktop shortcut missing'
+}
+
+$unins = Join-Path $appDir 'unins000.exe'
+Check 'uninstaller-exe' (Test-Path $unins) $unins
+if (Test-Path $unins) {
+  Start-Process -FilePath $unins -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait | Out-Null
+  for ($i = 0; $i -lt 120; $i++) {
+    if (-not (Test-Path $appDir)) { break }
+    Start-Sleep -Seconds 1
+  }
+}
+Check 'app-folder-removed' (-not (Test-Path $appDir)) $appDir
+Check 'desktop-shortcut-removed' (-not (Test-Path $desktopLnk)) $desktopLnk
+$smAfter = Get-ChildItem -Path $startMenu -Recurse -Filter '*.lnk' -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'FOOD MASTER ERP*' }
+$smAfterText = 'none'
+if ($smAfter) { $smAfterText = ($smAfter | ForEach-Object { $_.FullName }) -join ',' }
+Check 'start-menu-shortcut-removed' ($null -eq $smAfter) "remaining=$smAfterText"
+$entryAfter = Get-ChildItem $uninstallKey -ErrorAction SilentlyContinue | ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.DisplayName -like 'FOOD MASTER ERP*' }
+$entryAfterName = 'none'
+if ($entryAfter) { $entryAfterName = $entryAfter[0].DisplayName }
+Check 'uninstaller-unregistered' ($null -eq $entryAfter) "remaining=$entryAfterName"
+
+$dbExistsAfter = Test-Path $dbPath
+$dbHashAfter = ''
+if ($dbExistsAfter) { $dbHashAfter = (Get-FileHash -Algorithm SHA256 -Path $dbPath).Hash }
+Check 'database-preserved' ($dbExistsAfter -and ($dbHashBefore -eq $dbHashAfter)) "before=$dbHashBefore after=$dbHashAfter"
+
+$summary = [ordered]@{
+  setup = $SetupPath
+  data_root = $dataRoot
+  checks = $results
+  failed = @($fail)
+}
+$summaryPath = Join-Path $OutDir 'installer-verify.json'
+$summary | ConvertTo-Json -Depth 6 | Set-Content -Path $summaryPath -Encoding UTF8
+Write-Host "SUMMARY: $summaryPath"
+Get-ChildItem -Path $OutDir -File | ForEach-Object { Write-Host ("EVIDENCE {0} {1} bytes" -f $_.Name, $_.Length) }
+
+if ($fail.Count -gt 0) {
+  Write-Host ("INSTALLER VERIFY FAILED: " + ($fail -join ', '))
+  exit 1
+}
+Write-Host 'INSTALLER VERIFY OK'
+exit 0
