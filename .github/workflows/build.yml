@@ -90,6 +90,15 @@ jobs:
             throw "فشل فحص التثبيت - راجع installer-evidence-FAILED.json في المستودع"
           }
 
+      - name: Keep the installer evidence images
+        if: always()
+        run: |
+          New-Item -ItemType Directory -Force -Path screenshots\installer-evidence | Out-Null
+          if (Test-Path installer-evidence) {
+            Copy-Item installer-evidence\*.png screenshots\installer-evidence\ -Force -ErrorAction SilentlyContinue
+          }
+          Get-ChildItem screenshots\installer-evidence -ErrorAction SilentlyContinue | Format-Table Name, Length
+
       - name: Screenshots 1280x800 (real XAML render)
         run: |
           $p = Start-Process -FilePath ".\publish\FoodMasterERP.exe" -ArgumentList "--screenshots","screenshots\1280x800","1280x800" -Wait -PassThru
