@@ -7,6 +7,11 @@ on:
 permissions:
   contents: write
 
+# نسخة واحدة فقط شغالة في نفس الوقت: أي دفعة جديدة تلغي اللي قبلها بدل ما تتراكم.
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     if: github.actor != 'github-actions[bot]'
