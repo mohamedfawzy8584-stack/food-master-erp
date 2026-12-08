@@ -12,15 +12,15 @@ namespace FoodMasterERP.Core;
 /// </summary>
 public static class AuditText
 {
-    const int MaxParts = 6;
-    const int MaxChars = 170;
+    const int MaxParts = 3;
+    const int MaxChars = 58;
 
     public static string Describe(string entityType, string action, string json)
     {
         if (string.IsNullOrWhiteSpace(json)) return "";
         var trimmed = json.TrimStart();
         if (!trimmed.StartsWith("{")) return "";
-        var parts = new List<string>();
+        var parts = new List<(int Rank, string Text)>();
         try
         {
             using var doc = JsonDocument.Parse(json);
@@ -29,7 +29,7 @@ public static class AuditText
             {
                 if (parts.Count >= MaxParts) break;
                 var text = Render(p.Name, p.Value);
-                if (!string.IsNullOrWhiteSpace(text)) parts.Add(text!);
+                if (!string.IsNullOrWhiteSpace(text)) parts.Add((Rank(p.Name), text!));
             }
         }
         catch
@@ -38,11 +38,20 @@ public static class AuditText
             return "";
         }
         if (parts.Count == 0) return "";
-        var s = string.Join(" · ", parts);
+        // الأهم الأول: اسم السجل أو رقم المستند، بعده المبلغ، وبعده باقي التفاصيل.
+        // بنضيف الجزء كامل أو بنسيبه، مش بنقص في نص كلمة.
+        var ordered = parts.OrderBy(x => x.Rank).Take(MaxParts).Select(x => x.Text).ToList();
+        var kept = new List<string>();
+        foreach (var t in ordered)
+        {
+            if (kept.Count > 0 && string.Join(" · ", kept.Append(t)).Length > MaxChars) break;
+            kept.Add(t);
+        }
+        var s = string.Join(" · ", kept);
         if (s.Length > MaxChars)
         {
-            var cut = s.LastIndexOf(' ', Math.Min(MaxChars, s.Length - 1));
-            s = (cut > 40 ? s[..cut] : s[..MaxChars]).TrimEnd(' ', '·') + "…";
+            var cut = s.LastIndexOf(' ', MaxChars - 1);
+            s = (cut > 20 ? s[..cut] : s[..(MaxChars - 1)]).TrimEnd(' ', '·') + "…";
         }
         return s;
     }
@@ -115,6 +124,14 @@ public static class AuditText
     }
 
     static string Num(decimal v) => Money.Text(v);
+
+    /// <summary>ترتيب ظهور الحقول: الاسم/رقم المستند الأول، بعده المبالغ، وبعده الباقي.</summary>
+    static int Rank(string key) => key switch
+    {
+        "Name" or "DocumentNo" or "No" or "CompanyName" => 0,
+        "GrandTotalMinor" or "Amount" or "AmountMinor" or "BalanceMinor" or "OpeningBalanceMinor" => 1,
+        _ => 2
+    };
 
     public static string DocType(string t) => t switch
     {

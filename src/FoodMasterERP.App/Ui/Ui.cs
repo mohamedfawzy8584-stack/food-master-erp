@@ -321,7 +321,13 @@ public static class Ui
         }
         // على 1024 مجموع الأعمدة الثابتة كان بيعدّي عرض الشاشة فيطلع شريط تمرير أفقي.
         // بنقلّص الأعمدة الثابتة بالتناسب لحد ما تدخل، ومش بتنزل أبداً تحت حد عنوانها.
-        g.SizeChanged += (_, e) => FitColumns(g, fixedCols, starCols, e.NewSize.Width);
+        var lastFitWidth = -1.0;
+        g.SizeChanged += (_, e) =>
+        {
+            if (Math.Abs(e.NewSize.Width - lastFitWidth) < 1) return;   // نفس العرض: مفيش داعي نعيد الحساب
+            lastFitWidth = e.NewSize.Width;
+            FitColumns(g, fixedCols, starCols, e.NewSize.Width);
+        };
         g.ItemsSource = items;
         return g;
     }
@@ -337,14 +343,18 @@ public static class Ui
         tb.SetValue(TextBlock.FontSizeProperty, 12);
         tb.SetValue(TextBlock.ForegroundProperty, Theme.Text);
         tb.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
-        tb.SetValue(FrameworkElement.MarginProperty, new Thickness(2, 3, 2, 3));
+        tb.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+        // ارتفاع ثابت للنص كمان: أي قياس بيعتمد على المحتوى هنا بيعمل حلقة
+        tb.SetValue(FrameworkElement.HeightProperty, 32.0);
+        tb.SetValue(FrameworkElement.MarginProperty, new Thickness(2, 2, 2, 2));
         dt.VisualTree = tb;
         g.Columns.Add(new DataGridTemplateColumn
         {
             Header = header, CellTemplate = dt, MinWidth = minWidth,
             Width = new DataGridLength(1, DataGridLengthUnitType.Star)
         });
-        g.RowHeight = double.NaN;   // الصف يطول لو التفاصيل احتاجت سطرين
+        // ارتفاع ثابت لسطرين: الارتفاع التلقائي مع عمود بيلتف بيعمل حلقة قياس بتعلّق الشاشة
+        g.RowHeight = 36;
     }
 
     public static T? Selected<T>(DataGrid? grid) where T : class => grid?.SelectedItem as T;
