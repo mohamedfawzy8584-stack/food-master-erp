@@ -253,6 +253,9 @@ function Capture-RealWindow([string]$screenKey, [string]$outPath) {
   $ok = $false
   try {
     if (Test-Path $dbPath) { Copy-Item $dbPath $backupDb -Force }
+    # ملفات الـWAL لازم تتمسح قبل نسخ القاعدة، وإلا القاعدة القديمة بتغطي على المنسوخة
+    Remove-Item ($dbPath + '-wal') -Force -ErrorAction SilentlyContinue
+    Remove-Item ($dbPath + '-shm') -Force -ErrorAction SilentlyContinue
     Copy-Item $fixtureDb $dbPath -Force
     $proc = Start-Process -FilePath $exePath -ArgumentList '--open',$screenKey -PassThru
     $p = $null
@@ -262,17 +265,16 @@ function Capture-RealWindow([string]$screenKey, [string]$outPath) {
       if ($p -and $p.MainWindowHandle -ne [IntPtr]::Zero) { break }
     }
     if ($p -and $p.MainWindowHandle -ne [IntPtr]::Zero) {
-      Start-Sleep -Seconds 2
-      # النافذة تتظبط على مساحة الشاشة كلها عشان تتصور كاملة مش مقطوعة من اليمين
-      $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-      [void][FMNative]::SetWindowPos($p.MainWindowHandle, [IntPtr]::Zero, $wa.Left, $wa.Top, $wa.Width, $wa.Height, 0x0040)
-      Start-Sleep -Milliseconds 900
+      Start-Sleep -Seconds 3
+      # البرنامج بيظبط مقاسه على مساحة الشاشة بنفسه، فبنصور النافذة زي ما هي
       $ok = Save-Window $p.MainWindowHandle $outPath
     }
   } catch { Write-Host ("real-window error: " + $_) }
   finally {
     Get-Process -Name 'FoodMasterERP' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 2
+    Remove-Item ($dbPath + '-wal') -Force -ErrorAction SilentlyContinue
+    Remove-Item ($dbPath + '-shm') -Force -ErrorAction SilentlyContinue
     if (Test-Path $backupDb) { Copy-Item $backupDb $dbPath -Force; Remove-Item $backupDb -Force -ErrorAction SilentlyContinue }
   }
   return $ok

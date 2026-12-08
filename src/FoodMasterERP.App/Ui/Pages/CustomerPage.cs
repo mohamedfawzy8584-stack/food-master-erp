@@ -15,7 +15,7 @@ public sealed class CustomerPage : PageBase
     public override string PageTitle => "العملاء";
 
     private readonly TextBox _search = Ui.Tb("", 340);
-    private readonly ComboBox _filter = Ui.CbRaw(new object[] { "عليهم آجل فقط", "كل العملاء" }, "عليهم آجل فقط", 210);
+    private readonly ComboBox _filter = Ui.CbRaw(new object[] { "عليهم آجل", "كل العملاء" }, "عليهم آجل", 190);
     private readonly StackPanel _rows = new();
     private readonly TextBlock _hint = new() { TextWrapping = TextWrapping.Wrap };
     private readonly UniformGrid _kpis = new() { Columns = 4, Margin = new Thickness(-4, 0, -4, 0) };
@@ -214,10 +214,10 @@ public sealed class CustomerPage : PageBase
 
         // الرصيد الافتتاحي = رصيد الحساب ناقص اللي متوزّع على أعمار الفواتير، عشان الخمس كروت تجمع للرقم الكبير
         var opening = total - (b0 + b1 + b2);
-        var sumParts = new List<string> { Money.Text(b0), Money.Text(b1), Money.Text(b2) };
+        // ترتيب الجمع بنفس ترتيب الكروت اللي جنبه: متأخر 31–90، 0–30، +90، رصيد افتتاحي
+        var sumParts = new List<string> { Money.Text(b1), Money.Text(b0), Money.Text(b2) };
         if (opening != 0) sumParts.Add(Money.Text(opening));
-        _kpis.Children.Add(Kpi("إجمالي اللي ليّا", Money.Text(total),
-            string.Join(" + ", sumParts) + " · " + Ui.Count(debtors.Count, "عميل واحد", "عميلين", "عميل"), Theme.Navy));
+        _kpis.Children.Add(Kpi("إجمالي اللي ليّا", Money.Text(total), string.Join(" + ", sumParts), Theme.Navy));
         _kpis.Children.Add(Kpi("متأخر 31 – 90 يوم", Money.Text(b1),
             n1 == 0 ? "مفيش حد في المدى ده" : Ui.Count(n1, "عميل واحد محتاج متابعة", "عميلين محتاجين متابعة", "عملاء محتاجين متابعة"), Theme.Red));
         _kpis.Children.Add(Kpi("0 – 30 يوم", Money.Text(b0),

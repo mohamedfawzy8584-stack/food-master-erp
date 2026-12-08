@@ -12,10 +12,12 @@ public sealed class MainWindow : Window
         Title = "FOOD MASTER ERP";
         FlowDirection = FlowDirection.RightToLeft;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        MinWidth = 1280;
-        MinHeight = 760;
-        Width = 1366;
-        Height = 800;
+        // على شاشة أصغر من 1366 النافذة تتصغّر على قد مساحة الشاشة بدل ما تطلع بره الشاشة
+        var wa = SystemParameters.WorkArea;
+        MinWidth = Math.Min(1280, wa.Width);
+        MinHeight = Math.Min(720, wa.Height);
+        Width = Math.Min(1366, wa.Width);
+        Height = Math.Min(800, wa.Height);
         Background = Ui.Theme.Bg;
         FontFamily = Ui.Theme.Font;
         Shell = new ShellView(services);
