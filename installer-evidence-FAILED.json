@@ -1,5 +1,5 @@
 {
-  "setup": "D:\\a\\food-master-erp\\food-master-erp\\dist\\FOOD_MASTER_ERP_setup_v1.0.127.exe",
+  "setup": "D:\\a\\food-master-erp\\food-master-erp\\dist\\FOOD_MASTER_ERP_setup_v1.0.147.exe",
   "data_root": "C:\\Users\\runneradmin\\AppData\\Local\\FoodMasterERP",
   "checks": {
     "existing-database-before-install": {
@@ -60,11 +60,23 @@
     },
     "app-opened-from-desktop-icon": {
       "ok": true,
-      "detail": "pid=3724 window=الإعداد الأولي - FOOD MASTER ERP shot=installer-evidence\\02_app_opened_from_desktop_icon.png"
+      "detail": "pid=1240 window=الإعداد الأولي - FOOD MASTER ERP shot=installer-evidence\\02_app_opened_from_desktop_icon.png"
     },
     "real-window-products": {
       "ok": true,
       "detail": "installer-evidence\\05_products_real_window.png"
+    },
+    "real-window-statements": {
+      "ok": true,
+      "detail": "installer-evidence\\06_statements_real_window.png"
+    },
+    "real-window-sales-list": {
+      "ok": true,
+      "detail": "installer-evidence\\07_sales_list_real_window.png"
+    },
+    "real-window-treasury": {
+      "ok": true,
+      "detail": "installer-evidence\\08_treasury_real_window.png"
     },
     "uninstaller-exe": {
       "ok": true,
