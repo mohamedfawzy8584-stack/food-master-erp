@@ -36,9 +36,90 @@ public sealed class Db
     public void Initialize()
     {
         using var c = Open();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = Schema;
-        cmd.ExecuteNonQuery();
+        // ترقية الجداول القديمة أولاً حتى لا يفشل إنشاء البيانات الافتراضية بسبب أعمدة ناقصة.
+        EnsureColumns(c);
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.CommandText = Schema;
+            cmd.ExecuteNonQuery();
+        }
+        EnsureColumns(c);
+    }
+
+    /// <summary>
+    /// ترحيل تلقائي: أي عمود موجود في المخطط الحالي وناقص في قاعدة بيانات قديمة يُضاف تلقائياً
+    /// (ALTER TABLE ADD COLUMN) مع قيمته الافتراضية، حتى لا يفشل التحديث على أجهزة فيها قاعدة قديمة.
+    /// </summary>
+    private static void EnsureColumns(SqliteConnection c)
+    {
+        foreach (var table in SchemaTables())
+        {
+            var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var info = c.CreateCommand())
+            {
+                info.CommandText = "PRAGMA table_info(\"" + table.Name + "\")";
+                using var r = info.ExecuteReader();
+                while (r.Read()) existing.Add(r.GetString(1));
+            }
+            if (existing.Count == 0) continue; // الجدول لم يُنشأ بعد - المخطط نفسه ينشئه كاملاً
+
+            foreach (var (column, definition) in table.Columns)
+            {
+                if (existing.Contains(column)) continue;
+                var def = definition;
+                if (def.Contains("PRIMARY KEY", StringComparison.OrdinalIgnoreCase)) continue;
+                if (def.Contains("NOT NULL", StringComparison.OrdinalIgnoreCase) &&
+                    !def.Contains("DEFAULT", StringComparison.OrdinalIgnoreCase))
+                    def = def.Replace("NOT NULL", "").Replace("not null", "");
+                using var alter = c.CreateCommand();
+                alter.CommandText = "ALTER TABLE \"" + table.Name + "\" ADD COLUMN \"" + column + "\" " + def;
+                alter.ExecuteNonQuery();
+            }
+        }
+    }
+
+    /// <summary>يستخرج أسماء الجداول وأعمدتها من نص المخطط (لأغراض الترقية).</summary>
+    public static List<(string Name, List<(string Column, string Definition)> Columns)> SchemaTables()
+    {
+        var result = new List<(string, List<(string, string)>)>();
+        string? current = null;
+        List<(string, string)>? cols = null;
+        foreach (var raw in Schema.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (current == null)
+            {
+                var marker = "CREATE TABLE IF NOT EXISTS ";
+                if (line.StartsWith(marker, StringComparison.OrdinalIgnoreCase))
+                {
+                    var rest = line.Substring(marker.Length);
+                    var open = rest.IndexOf('(');
+                    current = (open > 0 ? rest.Substring(0, open) : rest).Trim().Trim('"');
+                    cols = new List<(string, string)>();
+                }
+                continue;
+            }
+            if (line.StartsWith(");"))
+            {
+                result.Add((current, cols!));
+                current = null;
+                cols = null;
+                continue;
+            }
+            var text = line.TrimEnd(',');
+            if (text.Length == 0) continue;
+            if (text.StartsWith("PRIMARY KEY", StringComparison.OrdinalIgnoreCase) ||
+                text.StartsWith("FOREIGN KEY", StringComparison.OrdinalIgnoreCase) ||
+                text.StartsWith("UNIQUE", StringComparison.OrdinalIgnoreCase) ||
+                text.StartsWith("CHECK", StringComparison.OrdinalIgnoreCase) ||
+                text.StartsWith("CONSTRAINT", StringComparison.OrdinalIgnoreCase)) continue;
+            var space = text.IndexOf(' ');
+            if (space <= 0) continue;
+            var name = text.Substring(0, space).Trim('"');
+            var def = text.Substring(space + 1).Trim();
+            cols!.Add((name, def));
+        }
+        return result;
     }
 
     /// <summary>ينشئ نسخة احتياطية من قاعدة البيانات إلى مسار محدد ويعيد حجم الملف.</summary>
